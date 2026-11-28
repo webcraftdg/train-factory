@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Session;
+use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -10,7 +11,7 @@ use Doctrine\Persistence\ManagerRegistry;
 /**
  * @extends ServiceEntityRepository<Session>
  */
-class SessionRepository extends ServiceEntityRepository
+class SessionRepository extends OrganizationResourceRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
@@ -19,14 +20,15 @@ class SessionRepository extends ServiceEntityRepository
 
 
     /**
-     * create query build with condition and orderby
+     * create query
      *
+     * @param  \App\Entity\User           $user
      * @param  array                      $params
      * @param  array                      $orderBy
      *
      * @return \Doctrine\ORM\QueryBuilder
      */
-    public function createQueryFindWithConditions(array $params = [], array $orderBy = ['s.name' => 'ASC']) : QueryBuilder
+    public function createQueryFindWithConditions(User $user, array $params = [], array $orderBy = ['s.name' => 'ASC']) : QueryBuilder
     {
         $querybuilder = $this->prepareQueryBuilder();
         foreach($params as $field => $value) {
@@ -37,6 +39,11 @@ class SessionRepository extends ServiceEntityRepository
         foreach($orderBy as $field => $order) {
             $querybuilder->addOrderBy($field, $order);
         }
+        $querybuilder = $this->applyVisibility(
+            queryBuilder: $querybuilder,
+            user:$user,
+            alias:'s'
+        );
         return $querybuilder;
     }
 

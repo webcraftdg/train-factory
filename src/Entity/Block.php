@@ -315,7 +315,7 @@ class Block implements OrganizationRessourceInterface
         ];
     }
 
-    public function getVisibility(): ?Visibility
+    public function getVisibility(): Visibility
     {
         return $this->visibility;
     }
@@ -337,5 +337,9 @@ class Block implements OrganizationRessourceInterface
         $this->user = $user;
 
         return $this;
+    }
+    public function getOrganization(): ?Organization
+    {
+        return $this->getUser()->getOrganization();
     }
 }

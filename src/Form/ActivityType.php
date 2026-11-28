@@ -18,6 +18,7 @@ class ActivityType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $user = $options['user'] ?? null;
         $builder
             ->add('name', TextType::class, ['label' => 'nom'])
             ->add('description', TextareaType::class, ['label' => 'Description', 'required' => false])
@@ -38,8 +39,8 @@ class ActivityType extends AbstractType
                 'class' => Exercise::class,
                 'label'  => 'choix des exercices',
                 'choice_label' => fn (Exercise $exercise): string => (string) $exercise,
-                'query_builder' => function (ExerciseRepository $repository) {
-                        return $repository->createQueryFindWithConditions();
+                'query_builder' => function (ExerciseRepository $repository) use ($user){
+                        return $repository->createQueryFindWithConditions($user);
                 },
                 'multiple' => true,
                 'expanded' => false,

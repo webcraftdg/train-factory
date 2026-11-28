@@ -18,6 +18,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use App\Datapipeline\Service\ExportSessionService;
 use App\Exception\HttpException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[IsGranted('IS_AUTHENTICATED')]
 #[Route('/bo/seances', name:'bo_session_')]
@@ -34,10 +35,10 @@ final class SessionController extends AbstractController
         title:'Liste des séances',
         section:'Séances'
     )]
-    public function index(SessionRepository $sessionRepository): Response
+    public function index(SessionRepository $sessionRepository, #[CurrentUser] User $user): Response
     {
         return $this->render('bo/session/index.html.twig', [
-            'sessions' => $sessionRepository->createQueryFindWithConditions()->getQuery()->getResult(),
+            'sessions' => $sessionRepository->createQueryFindWithConditions($user)->getQuery()->getResult(),
         ]);
     }
 
@@ -46,10 +47,10 @@ final class SessionController extends AbstractController
         title:'Créer une séances',
         section:'Séances'
     )]
-    public function new(Request $request, EntityManagerInterface $entityManager): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, #[CurrentUser] User $user): Response
     {
         $session = new Session();
-        $form = $this->createForm(SessionType::class, $session);
+        $form = $this->createForm(SessionType::class, $session, ['user' => $user]);
         $form->handleRequest($request);
         $order = json_decode(
             $form->get('blockOrder')->getData() ?: '[]',
@@ -86,9 +87,9 @@ final class SessionController extends AbstractController
         title:'Editer la séances',
         section:'Séances'
     )]
-    public function edit(Request $request, Session $session, EntityManagerInterface $entityManager): Response
+    public function edit(Request $request, Session $session, EntityManagerInterface $entityManager, #[CurrentUser] User $user): Response
     {
-        $form = $this->createForm(SessionType::class, $session);
+        $form = $this->createForm(SessionType::class, $session, ['user' => $user]);
         $form->handleRequest($request);
         $order = json_decode(
             $form->get('blockOrder')->getData() ?: '[]',

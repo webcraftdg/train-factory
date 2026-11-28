@@ -10,6 +10,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Override;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints\Regex;
 use Symfony\Component\Validator\Constraints\NotBlank;
@@ -320,6 +321,11 @@ class Activity implements OrganizationRessourceInterface
         return $this;
     }
 
+    public function getOrganization(): ?Organization
+    {
+        return $this->getUser()->getOrganization();
+    }
+
     public function canBeArchived()
     {
         return $this->blocks->isEmpty() && $this->dateArchived === null;
@@ -364,7 +370,7 @@ class Activity implements OrganizationRessourceInterface
         return $this;
     }
 
-    public function getVisibility(): ?Visibility
+    public function getVisibility(): Visibility
     {
         return $this->visibility;
     }

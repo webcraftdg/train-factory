@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/bo/block', name:'bo_block_')]
 #[IsGranted('IS_AUTHENTICATED')]
@@ -25,10 +26,10 @@ final class BlockController extends AbstractController
         title:'Liste des blocs',
         section:'Blocs'
     )]
-    public function index(BlockRepository $blockRepository): Response
+    public function index(BlockRepository $blockRepository, #[CurrentUser] User $user): Response
     {
         return $this->render('bo/block/index.html.twig', [
-            'blocks' => $blockRepository->createQueryFindWithConditions()->getQuery()->getResult(),
+            'blocks' => $blockRepository->createQueryFindWithConditions($user)->getQuery()->getResult(),
         ]);
     }
 
@@ -37,10 +38,10 @@ final class BlockController extends AbstractController
         title:'Créer un bloc',
         section:'Blocs'
     )]
-    public function new(Request $request, EntityManagerInterface $entityManager): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, #[CurrentUser] User $user): Response
     {
         $block = new Block();
-        $form = $this->createForm(BlockType::class, $block);
+        $form = $this->createForm(BlockType::class, $block, ['user' => $user]);
         $form->handleRequest($request);
         $order = json_decode(
             $form->get('activityOrder')->getData() ?: '[]',
@@ -62,10 +63,10 @@ final class BlockController extends AbstractController
     }
 
     #[Route('/async-creer', name: 'async_new', methods: ['GET', 'POST'])]
-    public function newAsync(Request $request, EntityManagerInterface $entityManager): Response
+    public function newAsync(Request $request, EntityManagerInterface $entityManager, #[CurrentUser] User $user): Response
     {
         $block = new Block();
-        $form = $this->createForm(BlockType::class, $block);
+        $form = $this->createForm(BlockType::class, $block, ['user' => $user]);
         $form->handleRequest($request);
         $order = json_decode(
             $form->get('activityOrder')->getData() ?: '[]',
@@ -115,9 +116,9 @@ final class BlockController extends AbstractController
         title:'Editer un bloc',
         section:'Blocs'
     )]
-    public function edit(Request $request, Block $block, EntityManagerInterface $entityManager): Response
+    public function edit(Request $request, Block $block, EntityManagerInterface $entityManager, #[CurrentUser] User $user): Response
     {
-        $form = $this->createForm(BlockType::class, $block);
+        $form = $this->createForm(BlockType::class, $block,  ['user' => $user]);
         $form->handleRequest($request);
         $order = json_decode(
             $form->get('activityOrder')->getData() ?: '[]',
