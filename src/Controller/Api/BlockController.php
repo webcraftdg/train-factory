@@ -6,6 +6,7 @@ use App\Entity\Block;
 use App\Entity\User;
 use App\Form\Api\ApiBlockType;
 use App\Repository\BlockRepository;
+use App\Security\Voter\ResourceVoter;
 use App\Service\ActivityResolver;
 use App\Service\ErrorResolver;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,7 +36,7 @@ final class BlockController extends AbstractController
     }
 
     #[Route('', name: 'list', methods:['GET'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(User::ROLE_TRAINEE)]
     #[OA\Get(
         path: '/api/blocs',
         summary: 'Liste des blocs',
@@ -88,7 +89,7 @@ final class BlockController extends AbstractController
     }
 
     #[Route('/{id}', name: 'update', methods:['PATCH'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(ResourceVoter::EDIT, subject:'entity')]
     #[OA\Patch(
         path: '/api/blocs/{id}',
         summary: 'Mettre à jour un bloc',
@@ -120,7 +121,7 @@ final class BlockController extends AbstractController
     }
 
     #[Route('/{id}', name: 'delete', methods:['DELETE'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(ResourceVoter::DELETE, subject:'entity')]
     #[OA\Delete(
         path: '/api/blocs/{id}',
         summary: 'Supprimer un bloc',

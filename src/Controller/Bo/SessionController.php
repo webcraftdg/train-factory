@@ -20,8 +20,8 @@ use App\Exception\HttpException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
-#[IsGranted('IS_AUTHENTICATED')]
 #[Route('/bo/seances', name:'bo_session_')]
+#[IsGranted(User::ROLE_SUPER_ADMIN)]
 final class SessionController extends AbstractController
 {
 
@@ -109,7 +109,6 @@ final class SessionController extends AbstractController
     }
 
     #[Route('/{id}/archiver', name: 'archived', methods: ['GET'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function archived(Session $session, EntityManagerInterface $entityManager): Response
     {
         $session->setDateArchived(new DateTime());
@@ -119,7 +118,6 @@ final class SessionController extends AbstractController
     }
 
     #[Route('/{id}/exporter', name: 'download', methods: ['GET'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function download(
         Session $session,
         #[Autowire('%kernel.project_dir%')] string $projectDir

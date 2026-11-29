@@ -2,13 +2,21 @@
 
 namespace App\Entity;
 
+use App\Enum\ActiveState;
 use App\Repository\OrganizationRepository;
+use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 #[ORM\Entity(repositoryClass: OrganizationRepository::class)]
+#[ORM\HasLifecycleCallbacks]
+#[UniqueEntity(
+    fields: ['name'],
+    message: 'Une organisation avec ce nom existe déjà.'
+)]
 class Organization
 {
     #[ORM\Id]
@@ -40,6 +48,19 @@ class Organization
     public function __construct()
     {
         $this->users = new ArrayCollection();
+    }
+
+    #[ORM\PrePersist]
+    #[ORM\PreUpdate]
+    public function updateTimestamp(): void
+    {
+        $this->dateUpdate = new DateTime();
+    }
+
+    #[ORM\PrePersist]
+    public function createTimestamp(): void
+    {
+        $this->dateCreate = new DateTime();
     }
 
     public function getId(): ?int
@@ -133,7 +154,11 @@ class Organization
                 $user->setOrganization(null);
             }
         }
-
         return $this;
+    }
+
+    public function getState(): ?ActiveState
+    {
+        return ($this->isActive() === true) ? ActiveState::ACTIVE : ActiveState::DESACTIVER;
     }
 }

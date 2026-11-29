@@ -2,6 +2,7 @@
 
 namespace App\Controller\Api;
 
+use App\Entity\User;
 use App\Form\Api\ApiStatType;
 use App\Repository\ActivityRepository;
 use App\Repository\BlockRepository;
@@ -15,7 +16,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/api/stats', name: 'api_stats_')]
-#[IsGranted('IS_AUTHENTICATED')]
+#[IsGranted(User::ROLE_CREATOR)]
 final class StatController extends AbstractController
 {
     /**

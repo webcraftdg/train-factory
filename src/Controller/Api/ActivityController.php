@@ -6,6 +6,7 @@ use App\Entity\Activity;
 use App\Entity\User;
 use App\Form\Api\ApiActivityType;
 use App\Repository\ActivityRepository;
+use App\Security\Voter\ResourceVoter;
 use App\Service\ErrorResolver;
 use App\Service\ExerciseResolver;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,7 +36,7 @@ final class ActivityController extends AbstractController
     }
 
     #[Route('', name: 'list', methods:['GET'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(User::ROLE_TRAINEE)]
     #[OA\Get(
         path: '/api/activities',
         summary: 'Liste des activités',
@@ -88,7 +89,7 @@ final class ActivityController extends AbstractController
     }
 
     #[Route('/{id}', name: 'update', methods:['PATCH'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(ResourceVoter::EDIT, subject:'entity')]
     #[OA\Patch(
         path: '/api/activities/{id}',
         summary: 'Mettre à jour un activité',
@@ -120,7 +121,7 @@ final class ActivityController extends AbstractController
     }
 
     #[Route('/{id}', name: 'delete', methods:['DELETE'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(ResourceVoter::DELETE, subject:'entity')]
     #[OA\Delete(
         path: '/api/activities/{id}',
         summary: 'Supprimer un activité',

@@ -18,7 +18,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/bo/exercices', name:'bo_exercise_')]
-#[IsGranted('IS_AUTHENTICATED')]
+#[IsGranted(User::ROLE_SUPER_ADMIN)]
 final class ExerciseController extends AbstractController
 {
     #[Route(name: 'index', methods: ['GET'])]
@@ -106,7 +106,6 @@ final class ExerciseController extends AbstractController
     }
 
     #[Route('/{id}/archiver', name: 'archived', methods: ['GET'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function archived(Request $request, Exercise $exercise, EntityManagerInterface $entityManager): Response
     {
         $exercise->setDateArchived(new DateTime());

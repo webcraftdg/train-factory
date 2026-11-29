@@ -6,6 +6,7 @@ use App\Entity\Session;
 use App\Entity\User;
 use App\Form\Api\ApiSessionType;
 use App\Repository\SessionRepository;
+use App\Security\Voter\ResourceVoter;
 use App\Service\Api\FormErrorFormatter;
 use App\Service\BlockResolver;
 use App\Service\ErrorResolver;
@@ -39,7 +40,7 @@ final class SessionController extends AbstractController
     }
 
     #[Route('', name: 'list', methods:['GET'])]
-    #[IsGranted(User::ROLE_COACH)]
+    #[IsGranted(User::ROLE_TRAINEE)]
     #[OA\Get(
         path: '/api/sessions',
         summary: 'Liste des séances',
@@ -59,7 +60,7 @@ final class SessionController extends AbstractController
     }
 
     #[Route('/{id}', name: 'get', methods:['GET'])]
-    #[IsGranted(User::ROLE_TRAINEE)]
+    #[IsGranted(ResourceVoter::VIEW, subject:'entity')]
     #[OA\Get(
         path: '/api/sessions/{id}',
         summary: 'Lit une séance',
@@ -115,7 +116,7 @@ final class SessionController extends AbstractController
     }
 
     #[Route('/{id}', name: 'update', methods:['PATCH'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(ResourceVoter::EDIT, subject:'entity')]
     #[OA\Patch(
         path: '/api/sessions/{id}',
         summary: 'Mettre à jour une séance',
@@ -149,7 +150,7 @@ final class SessionController extends AbstractController
 
 
     #[Route('/{id}/clone', name: 'clone', methods:['POST'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(ResourceVoter::DUPLICATE, subject:'entity')]
     #[OA\Post(
         path: '/api/sessions/{id}/clone',
         summary: 'Dupliquer une séance',
@@ -184,7 +185,7 @@ final class SessionController extends AbstractController
     }
 
     #[Route('/{id}', name: 'delete', methods:['DELETE'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(ResourceVoter::DELETE, subject:'entity')]
     #[OA\Delete(
         path: '/api/sessions/{id}',
         summary: 'Supprimer une séance',

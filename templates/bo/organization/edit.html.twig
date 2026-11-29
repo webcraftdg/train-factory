@@ -1,0 +1,18 @@
+{% extends 'bo/base.html.twig' %}
+
+{% block body %}
+<div class="mx-auto w-full max-w-3xl">
+
+    <h1 class="mb-6 text-2xl font-bold text-slate-900">
+        Modifier l’exercice
+    </h1>
+
+    {% include 'bo/components/_form-organization.html.twig' with {
+        form: form,
+        action:action,
+        form_title: 'Modification de l’exercice',
+        button_label: 'Enregistrer les modifications'
+    } only %}
+
+</div>
+{% endblock %}

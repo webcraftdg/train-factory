@@ -5,9 +5,12 @@ namespace App\Service;
 use App\Entity\Activity;
 use App\Entity\Exercise;
 use App\Repository\ExerciseRepository;
+use App\Security\Voter\ResourceVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\Validator\ConstraintViolationInterface;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 final class ExerciseResolver
 {
@@ -15,6 +18,7 @@ final class ExerciseResolver
         private readonly ExerciseRepository $exerciseRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly ValidatorInterface $validator,
+        private readonly AuthorizationCheckerInterface $authorizationChecker
     ) {
     }
 
@@ -41,6 +45,9 @@ final class ExerciseResolver
             } else {
                 $group = 'exercise:update';
                 $exercise = $this->exerciseRepository->find($id);
+                if (!$this->authorizationChecker->isGranted(ResourceVoter::EDIT, $exercise)) {
+                    throw new AccessDeniedException();
+                }
                 if ($exercise === null) {
                     $errors[] = [
                         'path' => 'activities['.$activityIndex.'].exercises['.$index.']',

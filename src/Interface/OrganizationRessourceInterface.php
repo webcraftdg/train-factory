@@ -11,4 +11,5 @@ interface OrganizationRessourceInterface
     public function getUser(): ?User;
     public function getOrganization(): ? Organization;
     public function getVisibility(): Visibility;
+    public function setUser(?User $user): static;
 }

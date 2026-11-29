@@ -5,10 +5,12 @@ namespace App\Service;
 use App\Entity\Block;
 use App\Entity\Session;
 use App\Repository\BlockRepository;
+use App\Security\Voter\ResourceVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\Validator\ConstraintViolationInterface;
-
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 final class BlockResolver
 {
     public function __construct(
@@ -16,6 +18,8 @@ final class BlockResolver
         private readonly EntityManagerInterface $entityManager,
         private readonly ValidatorInterface $validator,
         private readonly ActivityResolver $activityResolver,
+        private readonly AuthorizationCheckerInterface $authorizationChecker
+
     ) {
     }
 
@@ -41,6 +45,9 @@ final class BlockResolver
             } else {
                 $group = 'block:update';
                 $block = $this->blockRepository->find($id);
+                if (!$this->authorizationChecker->isGranted(ResourceVoter::EDIT, $entity)) {
+                    throw new AccessDeniedException();
+                }
                 if ($block === null) {
                     $errors[] = [
                         'path' => 'session['.$entityIndex.'].block['.$index.']',

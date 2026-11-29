@@ -63,6 +63,16 @@
                             </a>
                         </li>
                     {% endfor %}
+                    {% if app.user %}
+                    <li>
+                        <a href="{{ path('bo_user_edit',{id:app.user.id}) }}"
+                            class="block rounded-lg px-3 py-3
+                                    text-sm hover:bg-slate-800
+                                    md:py-2">
+                            Mon compte
+                        </a>
+                    </li>
+                {% endif %}
                 </ul>
                 {% if app.user %}
                 <div class="mt-2 border-t border-slate-700 pt-3
@@ -74,6 +84,7 @@
                     </span>
 
                     <a href="{{ path('bo_logout') }}"
+                      data-turbo-prefetch="false"
                        class="block rounded-lg px-3 py-3 text-sm
                               text-red-300 hover:bg-slate-800
                               md:py-2">

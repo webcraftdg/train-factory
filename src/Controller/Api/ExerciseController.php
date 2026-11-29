@@ -6,6 +6,7 @@ use App\Entity\Exercise;
 use App\Entity\User;
 use App\Form\Api\ApiExerciseType;
 use App\Repository\ExerciseRepository;
+use App\Security\Voter\ResourceVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -30,7 +31,7 @@ final class ExerciseController extends AbstractController
     }
 
     #[Route('', name: 'list', methods:['GET'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(User::ROLE_TRAINEE)]
     #[OA\Get(
         path: '/api/exercices',
         summary: 'Liste des exercices',
@@ -90,7 +91,7 @@ final class ExerciseController extends AbstractController
     }
 
     #[Route('/{id}', name: 'update', methods:['PATCH'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(ResourceVoter::EDIT, subject:'entity')]
     #[OA\Patch(
         path: '/api/exercices/{id}',
         summary: 'Mettre à jour un exercice',
@@ -129,7 +130,7 @@ final class ExerciseController extends AbstractController
     }
 
     #[Route('/{id}', name: 'delete', methods:['DELETE'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(ResourceVoter::DELETE, subject:'entity')]
     #[OA\Delete(
         path: '/api/exercices/{id}',
         summary: 'Supprimer un exercise',

@@ -24,7 +24,7 @@ class RegistrationFormType extends AbstractType
                 'choices' => User::getAvailableRoles(),
                 'data' =>  [User::ROLE_COACH]
             ])
-        ->add('plainPassword', RepeatedType::class, [
+            ->add('plainPassword', RepeatedType::class, [
                 'type' => PasswordType::class,
                 'first_options' => ['label' => 'Mot de passe'],
                 'second_options' => ['label' => 'Confirmation du mot de passe'],

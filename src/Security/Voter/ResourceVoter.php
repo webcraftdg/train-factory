@@ -12,7 +12,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 use Symfony\Component\Security\Core\User\UserInterface;
 
-final class RessourceVoter extends Voter
+final class ResourceVoter extends Voter
 {
     public const VIEW = 'RESOURCE_VIEW';
     public const EDIT = 'RESOURCE_EDIT';

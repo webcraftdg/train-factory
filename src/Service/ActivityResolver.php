@@ -5,9 +5,12 @@ namespace App\Service;
 use App\Entity\Activity;
 use App\Entity\Block;
 use App\Repository\ActivityRepository;
+use App\Security\Voter\ResourceVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\Validator\ConstraintViolationInterface;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 final class ActivityResolver
 {
@@ -16,6 +19,7 @@ final class ActivityResolver
         private readonly EntityManagerInterface $entityManager,
         private readonly ValidatorInterface $validator,
         private readonly ExerciseResolver $exerciseResolver,
+        private readonly AuthorizationCheckerInterface $authorizationChecker
     ) {
     }
 
@@ -41,6 +45,9 @@ final class ActivityResolver
             } else {
                 $group = 'activity:update';
                 $activity = $this->activityRepository->find($id);
+                if (!$this->authorizationChecker->isGranted(ResourceVoter::EDIT, $activity)) {
+                    throw new AccessDeniedException();
+                }
                 if ($activity === null) {
                     $errors[] = [
                         'path' => 'block['.$entityIndex.'].activity['.$index.']',

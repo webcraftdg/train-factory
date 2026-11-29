@@ -5,6 +5,7 @@ namespace App\Controller\Api;
 use App\Entity\User;
 use App\Form\Api\RegistrationFormType;
 use App\Repository\UserRepository;
+use App\Security\Voter\UserVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -90,7 +91,7 @@ final class UserController extends AbstractController
     }
 
     #[Route('/{id}', name: 'update', methods:['PATCH'])]
-    #[IsGranted(User::ROLE_ADMIN)]
+    #[IsGranted(UserVoter::EDIT, subject:'user')]
     #[OA\Patch(
         path: '/api/users/{id}',
         summary: 'Mettre à jour un utilisateur',
@@ -136,7 +137,7 @@ final class UserController extends AbstractController
     }
 
     #[Route('/{id}', name: 'delete', methods:['DELETE'])]
-    #[IsGranted(User::ROLE_ADMIN)]
+    #[IsGranted(UserVoter::DELETE, subject:'user')]
     #[OA\Delete(
         path: '/api/users/{id}',
         summary: 'Supprimer un utilisateur',

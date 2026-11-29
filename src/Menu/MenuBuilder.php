@@ -43,10 +43,15 @@ class MenuBuilder
                 'route' => 'bo_exercise_index',
                 'activePattern' => 'bo_exercise_',
             ];
-            $items[] = [
-                'label' => 'Mon&nbsp;compte',
-                'route' => 'bo_account',
-                'activePattern' => 'bo_account',
+            $items[] =  [
+                'label' => 'Organisations',
+                'route' => 'bo_organization_index',
+                'activePattern' => 'bo_organization_',
+            ];
+            $items[] =  [
+                'label' => 'Utilisateurs',
+                'route' => 'bo_user_index',
+                'activePattern' => 'bo_user_',
             ];
         }
 

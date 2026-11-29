@@ -20,15 +20,18 @@ class UserChecker implements UserCheckerInterface
 
     public function checkPreAuth(UserInterface $user): void
     {
-        $success = true;
+        $success = false;
         if ($user instanceof User && $user->isActive() === true) {
             $organization = $user->getOrganization();
-            if(($organization === null && in_array(User::ROLE_SUPER_ADMIN, $user->getRoles(), true))
-                || ($organization instanceof Organization && $organization->isActive() === false)) {
-                $success = false;
+            if ($organization === null) {
+                $success = in_array(
+                    User::ROLE_SUPER_ADMIN,
+                    $user->getRoles(),
+                    true
+                );
+            } else {
+                $success = $organization->isActive();
             }
-        } else {
-                $success = false;
         }
         if ($success === false) {
             throw new CustomUserMessageAccountStatusException('User is not authorized');

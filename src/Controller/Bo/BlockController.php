@@ -18,7 +18,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/bo/block', name:'bo_block_')]
-#[IsGranted('IS_AUTHENTICATED')]
+#[IsGranted(User::ROLE_SUPER_ADMIN)]
 final class BlockController extends AbstractController
 {
     #[Route(name: 'index', methods: ['GET'])]
@@ -139,7 +139,6 @@ final class BlockController extends AbstractController
 
 
     #[Route('/{id}/archiver', name: 'archived', methods: ['GET'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function archived(Block $block, EntityManagerInterface $entityManager): Response
     {
         $block->setDateArchived(new DateTime());

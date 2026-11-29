@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\ActiveState;
 use App\Repository\UserRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -370,5 +371,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->active = $active;
 
         return $this;
+    }
+
+    public function getState(): ?ActiveState
+    {
+        return ($this->isActive() === true) ? ActiveState::ACTIVE : ActiveState::DESACTIVER;
     }
 }
