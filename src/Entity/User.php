@@ -12,6 +12,7 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
@@ -32,8 +33,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?int $id = null;
 
     #[ORM\Column(length: 180)]
-    #[Assert\NotBlank(groups:['user:create'])]
-    #[Groups(['user:list', 'user:detail'])]
+    #[Assert\NotBlank(groups:['user:create', 'user:registration'])]
+    #[Groups(['user:list', 'user:detail', 'user:registration'])]
     private ?string $email = null;
 
     /**
@@ -45,29 +46,44 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private array $roles = [];
 
     /**
+     * $role
+     *
+     * @var string|null
+     */
+    #[NotBlank(
+        message:'Le droit doit-être choisie',
+        groups:['user:create']
+    )]
+    private ?string $role = null;
+
+    /**
      * @var string The hashed password
      */
     #[ORM\Column]
     private ?string $password = null;
 
-    #[Assert\NotBlank(groups:['user:create'])]
+    #[Assert\NotBlank(groups:['user:create', 'user:registration'])]
     #[Assert\Length(min: 8, groups:['user:create', 'user:update'])]
     private ?string $plainPassword = null;
 
-
     #[ORM\Column(length: 512)]
-    #[Assert\NotBlank(groups:['user:create'])]
-    #[Groups(['user:list', 'user:detail'])]
+    #[Assert\NotBlank(groups:['user:create', 'user:registration'])]
+    #[Groups(['user:list', 'user:detail', 'user:registration'])]
     private ?string $lastname = null;
 
     #[ORM\Column(length: 512)]
-    #[Assert\NotBlank(groups:['user:create'])]
-    #[Groups(['user:list', 'user:detail'])]
+    #[Assert\NotBlank(groups:['user:create', 'user:registration'])]
+    #[Groups(['user:list', 'user:detail', 'user:registration'])]
     private ?string $firstname = null;
 
     #[ORM\ManyToOne(inversedBy: 'users')]
     #[ORM\JoinColumn(nullable: true)]
+    #[Groups(['user:list', 'user:detail', 'user:registration'])]
     private ?Organization $organization = null;
+
+    #[Assert\NotBlank(groups:['user:registration'])]
+    #[Assert\Length(min: 10, groups:['user:registration'])]
+    private ?string $plainOrganization = null;
 
     /**
      * @var Collection<int, Session>
@@ -142,6 +158,19 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
         return array_unique($roles);
     }
+    public function getRole() : ?string
+    {
+        $roles = $this->roles;
+        $this->role = ($roles[0]) ?? null;
+        return $this->role;
+    }
+
+    public function setRole(?string $role = null): static
+    {
+        $this->role = $role;
+        $this->roles = [$role];
+        return $this;
+    }
 
     /**
      * @param list<string> $roles
@@ -176,6 +205,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPlainPassword(string $plainPassword): static
     {
         $this->plainPassword = $plainPassword;
+        return $this;
+    }
+
+    public function getPlainOrganization() : ? string
+    {
+        return $this->plainOrganization;
+    }
+
+    public function setPlainOrganization(string $plainOrganization): static
+    {
+        $this->plainOrganization = $plainOrganization;
         return $this;
     }
 
@@ -220,13 +260,20 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    public static function getAvailableRoles() : array
+    public static function getAvailableRoles($isSuperAdmin = false) : array
     {
-        return [
+        $roles = [
             'Moniteur' => User::ROLE_COACH,
             'Entraineur' => User::ROLE_TRAINEE,
             'Créateur' => User::ROLE_CREATOR,
         ];
+        if ($isSuperAdmin === true) {
+            $roles['Administration'] = [
+                'Super Admin' => User::ROLE_SUPER_ADMIN,
+                'Admin organization' => User::ROLE_ADMIN
+            ];
+        }
+        return $roles;
     }
 
     public function getOrganization(): ?Organization

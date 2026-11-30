@@ -1,0 +1,353 @@
+{{ form_start(form, {
+    action: action,
+    attr: {
+        class: 'space-y-6'
+    }
+}) }}
+
+<div class="overflow-hidden rounded-xl border border-slate-200
+            bg-white shadow-sm">
+
+    {# En-tête du formulaire #}
+    <div class="flex items-center gap-4 border-b border-slate-100
+                px-5 py-5 sm:px-7">
+
+        <div class="flex h-12 w-12 shrink-0 items-center
+                    justify-center rounded-xl bg-blue-600
+                    text-white">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 class="h-6 w-6"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 21v-2a7 7 0 0 1 7-7h2
+                         a7 7 0 0 1 7 7v2"/>
+            </svg>
+
+        </div>
+
+        <div class="min-w-0">
+            <h2 class="text-lg font-semibold text-slate-900">
+                {{ form_title|default("Informations de l'utilisateur") }}
+            </h2>
+
+            <p class="mt-1 text-sm text-slate-500">
+                Renseignez les informations du compte utilisateur.
+            </p>
+        </div>
+    </div>
+
+    {# Classes communes #}
+    {% set input_class = 'block w-full rounded-lg
+                          border border-slate-300
+                          bg-white px-4 py-3 text-slate-900
+                          placeholder:text-slate-400
+                          focus:border-blue-500
+                          focus:outline-none
+                          focus:ring-2 focus:ring-blue-500/20
+                          disabled:cursor-not-allowed
+                          disabled:bg-slate-100
+                          disabled:text-slate-500' %}
+
+    {% set label_class = 'mb-2 block text-sm font-medium
+                          text-slate-700' %}
+
+    {# Champs #}
+    <div class="space-y-6 px-5 py-6 sm:px-7">
+
+        {{ form_errors(form) }}
+
+        {# Nom et prénom #}
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+
+            {# Nom #}
+            <div class="min-w-0">
+
+                {{ form_label(form.lastname, null, {
+                    label_attr: {
+                        class: label_class
+                    }
+                }) }}
+
+                {{ form_widget(form.lastname, {
+                    attr: {
+                        class: input_class,
+                        placeholder: 'Nom',
+                        autocomplete: 'family-name'
+                    }
+                }) }}
+
+                <div class="mt-1 text-sm text-red-600">
+                    {{ form_errors(form.lastname) }}
+                </div>
+
+            </div>
+
+            {# Prénom #}
+            <div class="min-w-0">
+
+                {{ form_label(form.firstname, null, {
+                    label_attr: {
+                        class: label_class
+                    }
+                }) }}
+
+                {{ form_widget(form.firstname, {
+                    attr: {
+                        class: input_class,
+                        placeholder: 'Prénom',
+                        autocomplete: 'given-name'
+                    }
+                }) }}
+
+                <div class="mt-1 text-sm text-red-600">
+                    {{ form_errors(form.firstname) }}
+                </div>
+
+            </div>
+
+        </div>
+
+        {# Email #}
+        <div>
+
+            {{ form_label(form.email, null, {
+                label_attr: {
+                    class: label_class
+                }
+            }) }}
+
+            {{ form_widget(form.email, {
+                attr: {
+                    class: input_class,
+                    placeholder: 'exemple@domaine.fr',
+                    autocomplete: 'email'
+                }
+            }) }}
+
+            <div class="mt-1 text-sm text-red-600">
+                {{ form_errors(form.email) }}
+            </div>
+
+        </div>
+
+        {# Mot de passe et confirmation #}
+        {% if form.plainPassword is defined %}
+
+            <div>
+                <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+
+                    {% for password in form.plainPassword %}
+
+                        <div class="min-w-0">
+
+                            {{ form_label(password, null, {
+                                label_attr: {
+                                    class: label_class
+                                }
+                            }) }}
+
+                            {{ form_widget(password, {
+                                attr: {
+                                    class: input_class,
+                                    placeholder: loop.first
+                                        ? 'Saisissez le mot de passe'
+                                        : 'Confirmez le mot de passe',
+                                    autocomplete: 'new-password'
+                                }
+                            }) }}
+
+                            <div class="mt-1 text-sm text-red-600">
+                                {{ form_errors(password) }}
+                            </div>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+                <div class="mt-2 text-sm text-red-600">
+                    {{ form_errors(form.plainPassword) }}
+                </div>
+            </div>
+
+        {% endif %}
+
+        {# Organisation et rôle #}
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+
+            {# Organisation #}
+            {% if form.organization is defined %}
+
+                <div class="min-w-0">
+
+                    {{ form_label(form.organization, null, {
+                        label_attr: {
+                            class: label_class
+                        }
+                    }) }}
+
+                    {{ form_widget(form.organization, {
+                        attr: {
+                            class: input_class
+                        }
+                    }) }}
+
+                    {% if form.organization.vars.disabled %}
+
+                        <p class="mt-2 text-xs text-slate-500">
+                            L'organisation est imposée et ne peut
+                            pas être modifiée.
+                        </p>
+
+                    {% else %}
+
+                        <p class="mt-2 text-xs text-slate-500">
+                            Organisation à laquelle sera rattaché
+                            cet utilisateur.
+                        </p>
+
+                    {% endif %}
+
+                    <div class="mt-1 text-sm text-red-600">
+                        {{ form_errors(form.organization) }}
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+            {# Rôle utilisateur #}
+            {% if form.role is defined %}
+
+                <div class="min-w-0">
+
+                    {{ form_label(form.role, null, {
+                        label_attr: {
+                            class: label_class
+                        }
+                    }) }}
+
+                    {{ form_widget(form.role, {
+                        attr: {
+                            class: input_class
+                        }
+                    }) }}
+
+                    {% if form.role.vars.disabled %}
+
+                        <p class="mt-2 text-xs text-slate-500">
+                            Le rôle de cet utilisateur ne peut
+                            pas être modifié.
+                        </p>
+
+                    {% else %}
+
+                        <p class="mt-2 text-xs text-slate-500">
+                            Détermine les permissions de cet utilisateur.
+                        </p>
+
+                    {% endif %}
+
+                    <div class="mt-1 text-sm text-red-600">
+                        {{ form_errors(form.role) }}
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+        {# Activation du compte #}
+        {% if form.active is defined %}
+
+            <div class="rounded-lg border border-slate-200
+                        bg-slate-50 p-4">
+
+                <div class="flex items-start gap-3">
+
+                    {{ form_widget(form.active, {
+                        attr: {
+                            class: 'mt-0.5 h-5 w-5 shrink-0
+                                    cursor-pointer rounded
+                                    border-slate-300 accent-blue-600
+                                    focus:ring-2 focus:ring-blue-500/20
+                                    disabled:cursor-not-allowed
+                                    disabled:opacity-50'
+                        }
+                    }) }}
+
+                    <div class="min-w-0 flex-1">
+
+                        {{ form_label(
+                            form.active,
+                            'Activer ce compte utilisateur',
+                            {
+                                label_attr: {
+                                    class: 'cursor-pointer text-sm
+                                            font-semibold text-slate-900'
+                                }
+                            }
+                        ) }}
+
+                        <p class="mt-1 text-sm leading-relaxed
+                                  text-slate-500">
+                            Autorise la connexion de cet utilisateur,
+                            sous réserve des conditions d'accès
+                            applicables à son compte.
+                        </p>
+
+                        <div class="mt-1 text-sm text-red-600">
+                            {{ form_errors(form.active) }}
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+    {# Actions #}
+    <div class="flex flex-col-reverse gap-3 border-t border-slate-100
+                bg-slate-50 px-5 py-4
+                sm:flex-row sm:items-center sm:justify-end sm:px-7">
+
+        <a href="{{ cancel_url|default(path('bo_user_index')) }}"
+           class="inline-flex min-h-11 items-center justify-center
+                  rounded-lg border border-slate-300 bg-white
+                  px-5 py-2.5 text-sm font-medium text-slate-700
+                  transition-colors hover:bg-slate-100">
+            Annuler
+        </a>
+
+        <button type="submit"
+                class="inline-flex min-h-11 items-center justify-center
+                       gap-2 rounded-lg bg-blue-600 px-5 py-2.5
+                       text-sm font-semibold text-white
+                       transition-colors hover:bg-blue-700
+                       focus-visible:outline-2
+                       focus-visible:outline-offset-2
+                       focus-visible:outline-blue-600">
+
+            {{ button_label|default('Enregistrer') }}
+
+        </button>
+
+    </div>
+
+</div>
+
+{{ form_end(form) }}

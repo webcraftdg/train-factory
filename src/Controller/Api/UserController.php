@@ -2,8 +2,10 @@
 
 namespace App\Controller\Api;
 
+use App\Entity\Organization;
 use App\Entity\User;
-use App\Form\Api\RegistrationFormType;
+use App\Form\Api\ApiUserFormType;
+use App\Repository\OrganizationRepository;
 use App\Repository\UserRepository;
 use App\Security\Voter\UserVoter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -16,6 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use OpenApi\Attributes as OA;
 use Nelmio\ApiDocBundle\Attribute\Model;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/api/users', name: 'api_users_')]
 final class UserController extends AbstractController
@@ -24,6 +27,7 @@ final class UserController extends AbstractController
   public function __construct(
         private UserRepository $userRepository,
         private EntityManagerInterface $entityManager,
+        private OrganizationRepository $organizationRepository,
         private FormFactoryInterface $formFactory
     )
     {
@@ -45,7 +49,7 @@ final class UserController extends AbstractController
     )]
     public function list(): JsonResponse
     {
-        $users = $this->userRepository->findAll();
+        $users = $this->userRepository->createQueryFindWithConditions()->getQuery()->getResult();
         return $this->json($users, JsonResponse::HTTP_OK, context:['groups' => ['user:detail']]);
     }
 
@@ -57,7 +61,7 @@ final class UserController extends AbstractController
         tags:['Utilisateurs'],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new Model(type:RegistrationFormType::class)
+            content: new Model(type:ApiUserFormType::class)
         ),
         responses: [
             new OA\Response(
@@ -71,16 +75,17 @@ final class UserController extends AbstractController
             )
         ]
     )]
-    public function create(Request $request, UserPasswordHasherInterface $userPassordHasher): JsonResponse
+    public function create(Request $request, UserPasswordHasherInterface $userPassordHasher, #[CurrentUser] User $currentUser): JsonResponse
     {
         $user = new User();
-        $formUser = $this->formFactory->create(RegistrationFormType::class, $user, [
+        $formUser = $this->formFactory->create(ApiUserFormType::class, $user, [
             'validation_groups' => ['Default', 'user:create'],
         ]);
-        $userData = json_decode($request->getContent(), true);
-        $formUser->submit($userData, false);
+        $jsonContent = json_decode($request->getContent(), true);
+        $formUser->submit($jsonContent, false);
         if ($formUser->isValid() === true) {
             $user->setPassword($userPassordHasher->hashPassword($user, $user->getPlainPassword()));
+            $user->setOrganization($currentUser->getOrganization());
             $this->entityManager->persist($user);
             $this->entityManager->flush();
             $response = $this->json($user, JsonResponse::HTTP_CREATED, context:['groups' => ['user:detail']]);
@@ -98,7 +103,7 @@ final class UserController extends AbstractController
         tags:['Utilisateurs'],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new Model(type:RegistrationFormType::class)
+            content: new Model(type:ApiUserFormType::class)
         ),
         responses: [
             new OA\Response(
@@ -114,7 +119,7 @@ final class UserController extends AbstractController
     )]
     public function update(User $user, Request $request, UserPasswordHasherInterface $userPassordHasher): JsonResponse
     {
-        $formUser = $this->formFactory->create(RegistrationFormType::class, $user, [
+        $formUser = $this->formFactory->create(ApiUserFormType::class, $user, [
             'validation_groups' => ['Default', 'user:update'],
         ]);
         $jsonContent = json_decode($request->getContent(), true);
@@ -158,5 +163,20 @@ final class UserController extends AbstractController
         $this->entityManager->remove($user);
         $this->entityManager->flush();
         return $this->json(null, JsonResponse::HTTP_NO_CONTENT);
+    }
+
+    private function manageOrganization(string $plainOrganization) : Organization | false
+    {
+        $organization = $this->organizationRepository->findOneBy(['name' => $plainOrganization]);
+        if ($organization === null) {
+            $organization = new Organization();
+            $organization->setName($plainOrganization)
+            ->setDescription('Organization : '.$plainOrganization)
+            ->setActive(true);
+            $this->entityManager->persist($organization);
+        } else {
+            $organization = false;
+        }
+        return $organization;
     }
 }

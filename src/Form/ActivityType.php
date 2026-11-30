@@ -53,6 +53,7 @@ class ActivityType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => Activity::class,
+            'user' => null
         ]);
     }
 }

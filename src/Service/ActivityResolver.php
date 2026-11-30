@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\Activity;
 use App\Entity\Block;
+use App\Entity\User;
 use App\Repository\ActivityRepository;
 use App\Security\Voter\ResourceVoter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -26,6 +27,7 @@ final class ActivityResolver
     /**
      * resolve
      *
+     * @param  \App\Entity\User  $user
      * @param  array             $data
      * @param  \App\Entity\Block $entity
      * @param  int               $entityIndex
@@ -33,7 +35,7 @@ final class ActivityResolver
      *
      * @return ErrorResolver
      */
-    public function resolve(array $data, Block $entity, int $entityIndex = 0, bool $clone = false): ErrorResolver
+    public function resolve(User $user, array $data, Block $entity, int $entityIndex = 0, bool $clone = false): ErrorResolver
     {
         $errors = [];
         foreach($data as $index => $item) {
@@ -64,6 +66,9 @@ final class ActivityResolver
             $activity->setDuration($item['duration'] ?? null);
             $activity->setHydration($item['hydration'] ?? false);
             $activity->setSeparatorAfter($item['separatorAfter'] ?? false);
+            if($activity->getUser() === null) {
+                $activity->setUser($user);
+            }
             $violations = $this->validator->validate($activity, groups:['Default', $group]);
             if (count($violations) > 0) {
                 /** @var ConstraintViolationInterface $violation */
@@ -81,7 +86,11 @@ final class ActivityResolver
             } else {
                 $exercies = ($item['exercises']) ?? [];
                 /** @var ErrorResolver $errorResolver */
-                $errorResolver = $this->exerciseResolver->resolve($exercies, $activity, $index);
+                $errorResolver = $this->exerciseResolver->resolve(
+                    user:$user,
+                    data: $exercies,
+                    entity: $activity,
+                    activityIndex: $index);
                 if ($errorResolver->isValid() === false) {
                     $errors = array_merge($errors, $errorResolver->errors);
                 } else {

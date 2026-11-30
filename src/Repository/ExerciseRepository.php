@@ -41,7 +41,7 @@ class ExerciseRepository extends OrganizationResourceRepository
         $querybuilder = $this->applyVisibility(
             queryBuilder: $querybuilder,
             user:$user,
-            alias:'u'
+            alias:'e'
         );
         return $querybuilder;
     }

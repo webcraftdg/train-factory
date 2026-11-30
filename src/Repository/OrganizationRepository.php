@@ -7,31 +7,37 @@ use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Bundle\SecurityBundle\Security;
 
 /**
  * @extends ServiceEntityRepository<Organization>
  */
 class OrganizationRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(
+        private Security $security,
+        ManagerRegistry $registry
+        )
     {
         parent::__construct($registry, Organization::class);
     }
 
-       /**
-     * create query
-     *
-     * @param  \App\Entity\User           $user
-     * @param  array                      $params
-     * @param  array                      $orderBy
-     *
-     * @return \Doctrine\ORM\QueryBuilder
-     */
-    public function createQueryFindWithConditions(User $user, array $params = [], array $orderBy = ['o.name' => 'ASC']) : QueryBuilder
+     /**
+      * create query
+      *
+      * @param  \App\Entity\User|null      $userContext
+      * @param  array                      $params
+      * @param  array                      $orderBy
+      *
+      * @return \Doctrine\ORM\QueryBuilder
+      */
+    public function createQueryFindWithConditions(?User $userContext = null, array $params = [], array $orderBy = ['o.name' => 'ASC']) : QueryBuilder
     {
-        $displayAll = (in_array(User::ROLE_SUPER_ADMIN, $user->getRoles()) === true) ?? null;
+        /** @var User $user */
+        $user = $this->security->getUser();
+        $displayAll = $user instanceof User && in_array(User::ROLE_SUPER_ADMIN, $user->getRoles()) === true;
         $querybuilder = $this->prepareQueryBuilder(displayAll:$displayAll);
-        $organization = $user->getOrganization();
+        $organization = ($userContext instanceof User) ? $userContext->getOrganization() : null;
         foreach($params as $field => $value) {
             $conditionalAttribute = ':'.$field;
             $querybuilder->andWhere($field.'='.$conditionalAttribute)
@@ -40,7 +46,7 @@ class OrganizationRepository extends ServiceEntityRepository
         foreach($orderBy as $field => $order) {
             $querybuilder->addOrderBy($field, $order);
         }
-        if ($organization !== null) {
+        if ($organization instanceof Organization) {
             $querybuilder->andWhere('o.id=:oganizationId')->setParameter('oganizationId', $organization->getId());
         }
 

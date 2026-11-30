@@ -22,6 +22,7 @@ use Nelmio\ApiDocBundle\Attribute\Model;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/api/sessions', name: 'api_sessions_')]
 #[IsGranted('IS_AUTHENTICATED')]
@@ -104,7 +105,7 @@ final class SessionController extends AbstractController
             )
         ]
     )]
-    public function create(Request $request): JsonResponse
+    public function create(Request $request, #[CurrentUser] $user): JsonResponse
     {
         $entity = new Session();
         $form = $this->formFactory->create(ApiSessionType::class, $entity, [
@@ -112,7 +113,7 @@ final class SessionController extends AbstractController
         ]);
         $data = json_decode($request->getContent(), true);
         $form->submit($data, false);
-        return $this->manageActivity($form, $data, $entity);
+        return $this->manageActivity($user, $form, $data, $entity);
     }
 
     #[Route('/{id}', name: 'update', methods:['PATCH'])]
@@ -137,14 +138,14 @@ final class SessionController extends AbstractController
             )
         ]
     )]
-    public function update(Session $entity, Request $request): JsonResponse
+    public function update(Session $entity, Request $request, #[CurrentUser] $user): JsonResponse
     {
         $form = $this->formFactory->create(ApiSessionType::class, $entity, [
             'validation_groups' => ['Default', 'session:update'],
         ]);
         $jsonContent = json_decode($request->getContent(), true);
         $form->submit($jsonContent, false);
-        return $this->manageActivity($form, $jsonContent, $entity);
+        return $this->manageActivity($user, $form, $jsonContent, $entity);
     }
 
 
@@ -171,7 +172,7 @@ final class SessionController extends AbstractController
             )
         ]
     )]
-    public function clone(Session $entity, Request $request): JsonResponse
+    public function clone(Session $entity, #[CurrentUser] $user): JsonResponse
     {
         $clone = new Session();
         $data = $this->sessionNormalizer->normalize($entity);
@@ -181,7 +182,7 @@ final class SessionController extends AbstractController
             'validation_groups' => ['Default', 'session:create'],
         ]);
         $form->submit($data);
-        return $this->manageActivity($form, $data, $clone, true);
+        return $this->manageActivity($user, $form, $data, $clone, true);
     }
 
     #[Route('/{id}', name: 'delete', methods:['DELETE'])]
@@ -208,13 +209,14 @@ final class SessionController extends AbstractController
         return $this->json(null, JsonResponse::HTTP_NO_CONTENT);
     }
 
-    private function manageActivity(FormInterface $form, array $data, Session $entity, bool $clone = false) : Response
+    private function manageActivity(User $user, FormInterface $form, array $data, Session $entity, bool $clone = false) : Response
     {
         if ($form->isValid() === true) {
             $this->entityManager->beginTransaction();
             $blocks = ($data['blocks']) ?? [];
             /** @var ErrorResolver $errorResolver */
             $errorResolver = $this->blockResolver->resolve(
+                user:$user,
                 data: $blocks,
                 entity: $entity,
                 clone: $clone
@@ -223,6 +225,9 @@ final class SessionController extends AbstractController
                 $response = $this->json($errorResolver->errors, JsonResponse::HTTP_BAD_REQUEST);
                 $this->entityManager->rollback();
             } else {
+                if ($entity->getUser() === null) {
+                    $entity->setUser($user);
+                }
                 $this->entityManager->persist($entity);
                 $this->entityManager->flush();
                 $this->entityManager->commit();

@@ -10,6 +10,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity(repositoryClass: OrganizationRepository::class)]
 #[ORM\HasLifecycleCallbacks]
@@ -25,6 +26,7 @@ class Organization
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Groups(['user:list', 'user:detail', 'user:registration'])]
     private ?string $name = null;
 
     #[ORM\Column(type: Types::TEXT)]
@@ -160,5 +162,9 @@ class Organization
     public function getState(): ?ActiveState
     {
         return ($this->isActive() === true) ? ActiveState::ACTIVE : ActiveState::DESACTIVER;
+    }
+    public function __toString()
+    {
+        return $this->getName();
     }
 }

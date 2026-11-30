@@ -29,10 +29,10 @@ final class ActivityController extends AbstractController
     }
 
     #[Route('/creer', name: 'new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, #[CurrentUser] User $user): Response
     {
         $activity = new Activity();
-        $form = $this->createForm(ActivityType::class, $activity);
+        $form = $this->createForm(ActivityType::class, $activity,['user' => $user]);
         $form->handleRequest($request);
         $order = json_decode(
             $form->get('exerciseOrder')->getData() ?: '[]',
@@ -71,11 +71,12 @@ final class ActivityController extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Activity $activity, EntityManagerInterface $entityManager): Response
+    public function edit(Request $request, Activity $activity, EntityManagerInterface $entityManager, #[CurrentUser] User $user): Response
     {
         $form = $this->createForm(
             ActivityType::class,
-            $activity
+            $activity,
+            ['user' => $user]
         );
         $form->handleRequest($request);
         $order = json_decode(

@@ -25,10 +25,10 @@ final class OrganizationController extends AbstractController
         title:'Liste des organization',
         section:'Organisations'
     )]
-    public function index(OrganizationRepository $repository, #[CurrentUser] User $user): Response
+    public function index(OrganizationRepository $repository): Response
     {
         return $this->render('bo/organization/index.html.twig', [
-            'organizations' => $repository->createQueryFindWithConditions($user)->getQuery()->getResult(),
+            'organizations' => $repository->createQueryFindWithConditions()->getQuery()->getResult(),
         ]);
     }
 

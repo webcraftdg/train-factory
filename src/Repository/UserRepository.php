@@ -2,10 +2,12 @@
 
 namespace App\Repository;
 
+use App\Entity\Organization;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
@@ -15,7 +17,9 @@ use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
  */
 class UserRepository extends ServiceEntityRepository implements PasswordUpgraderInterface
 {
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(
+        private Security $security,
+        ManagerRegistry $registry)
     {
         parent::__construct($registry, User::class);
     }
@@ -37,17 +41,18 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
        /**
      * create query
      *
-     * @param  \App\Entity\User           $user
      * @param  array                      $params
      * @param  array                      $orderBy
      *
      * @return \Doctrine\ORM\QueryBuilder
      */
-    public function createQueryFindWithConditions(User $user, array $params = [], array $orderBy = ['u.email' => 'ASC']) : QueryBuilder
+    public function createQueryFindWithConditions(array $params = [], array $orderBy = ['u.email' => 'ASC']) : QueryBuilder
     {
-        $displayAll = (in_array(User::ROLE_SUPER_ADMIN, $user->getRoles()) === true) ?? null;
-        $querybuilder = $this->prepareQueryBuilder(displayAll:$displayAll);
-        $organization = $user->getOrganization();
+        /** @var User $user */
+        $user = $this->security->getUser();
+        $isSuperAdmin = $user instanceof User && in_array(User::ROLE_SUPER_ADMIN, $user->getRoles()) === true;
+        $querybuilder = $this->prepareQueryBuilder(displayAll:$isSuperAdmin);
+        $organization = ($user instanceof User) ? $user->getOrganization() : null;
         foreach($params as $field => $value) {
             $conditionalAttribute = ':'.$field;
             $querybuilder->andWhere($field.'='.$conditionalAttribute)
@@ -56,10 +61,15 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         foreach($orderBy as $field => $order) {
             $querybuilder->addOrderBy($field, $order);
         }
-        if ($organization !== null) {
+        if ($organization instanceof Organization) {
             $querybuilder->join('u.organization', 'o')
                 ->andWhere('o.id=:oganizationId')
                 ->setParameter('oganizationId', $organization->getId());
+        }
+        if ($isSuperAdmin === false) {
+            $querybuilder->andWhere('u.roles NOT LIKE :role')
+            ->setParameter('role', '%'.User::ROLE_SUPER_ADMIN.'%')
+            ->orderBy('u.lastname', 'ASC');
         }
 
         return $querybuilder;

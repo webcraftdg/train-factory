@@ -25,10 +25,10 @@ final class UserController extends AbstractController
         title:'Liste des utilisateurs',
         section:'Utilisateurs'
     )]
-    public function index(UserRepository $repository, #[CurrentUser] User $user): Response
+    public function index(UserRepository $repository): Response
     {
         return $this->render('bo/user/index.html.twig', [
-            'users' => $repository->createQueryFindWithConditions($user)->getQuery()->getResult(),
+            'users' => $repository->createQueryFindWithConditions()->getQuery()->getResult(),
         ]);
     }
 

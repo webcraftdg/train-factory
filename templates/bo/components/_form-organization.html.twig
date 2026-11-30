@@ -1,6 +1,5 @@
-
 {{ form_start(form, {
-    action:action,
+    action: action,
     attr: {
         class: 'space-y-6'
     }
@@ -15,18 +14,32 @@
 
         <div class="flex h-12 w-12 shrink-0 items-center
                     justify-center rounded-xl bg-blue-600
-                    text-blue-600">
+                    text-white">
 
-             <span data-controller="svg"
-                data-svg-name-value="haltere"
-                class="h-6 w-6 inline-flex  items-center justify-center"
-                aria-hidden="true">
-            </span>
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 class="h-6 w-6"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+
+                <path d="M6 22V4a2 2 0 0 1 2-2h8
+                         a2 2 0 0 1 2 2v18Z"/>
+                <path d="M6 12H2v10h20V8h-4"/>
+                <path d="M10 6h4"/>
+                <path d="M10 10h4"/>
+                <path d="M10 14h4"/>
+                <path d="M10 22v-4h4v4"/>
+            </svg>
+
         </div>
 
         <div class="min-w-0">
             <h2 class="text-lg font-semibold text-slate-900">
-                {{ form_title|default('Informations de l’exercice') }}
+                {{ form_title|default("Informations de l'organisation") }}
             </h2>
 
             <p class="mt-1 text-sm text-slate-500">
@@ -40,6 +53,7 @@
 
         {{ form_errors(form) }}
 
+        {# Nom #}
         <div>
             {{ form_label(form.name, null, {
                 label_attr: {
@@ -63,6 +77,7 @@
             </div>
         </div>
 
+        {# Description #}
         <div>
             {{ form_label(form.description, null, {
                 label_attr: {
@@ -82,8 +97,46 @@
                     placeholder: 'Quelques mots sur votre organisation'
                 }
             }) }}
+
             <div class="mt-1 text-sm text-red-600">
                 {{ form_errors(form.description) }}
+            </div>
+        </div>
+
+        {# Activation de l'organisation #}
+        <div class="rounded-lg border border-slate-200
+                    bg-slate-50 p-4">
+
+            <div class="flex items-start gap-3">
+
+                {{ form_widget(form.active, {
+                    attr: {
+                        class: 'mt-0.5 h-5 w-5 shrink-0
+                                cursor-pointer rounded
+                                border-slate-300 accent-blue-600
+                                focus:ring-2 focus:ring-blue-500/20'
+                    }
+                }) }}
+
+                <div class="min-w-0 flex-1">
+
+                    {{ form_label(form.active, null, {
+                        label_attr: {
+                            class: 'cursor-pointer text-sm
+                                    font-semibold text-slate-900'
+                        }
+                    }) }}
+
+                    <p class="mt-1 text-sm leading-relaxed text-slate-500">
+                        Autorise les utilisateurs actifs rattachés
+                        à cette organisation à accéder à TrainFactory.
+                    </p>
+
+                    <div class="mt-1 text-sm text-red-600">
+                        {{ form_errors(form.active) }}
+                    </div>
+
+                </div>
             </div>
         </div>
 
@@ -94,7 +147,7 @@
                 bg-slate-50 px-5 py-4
                 sm:flex-row sm:items-center sm:justify-end sm:px-7">
 
-        <a href="{{ cancel_url|default(path('bo_exercise_index')) }}"
+        <a href="{{ cancel_url|default(path('bo_organization_index')) }}"
            class="inline-flex min-h-11 items-center justify-center
                   rounded-lg border border-slate-300 bg-white
                   px-5 py-2.5 text-sm font-medium text-slate-700
@@ -112,6 +165,7 @@
                        focus-visible:outline-blue-600">
 
             {{ button_label|default('Enregistrer') }}
+
         </button>
     </div>
 

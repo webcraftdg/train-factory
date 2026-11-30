@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\Block;
 use App\Entity\Session;
+use App\Entity\User;
 use App\Repository\BlockRepository;
 use App\Security\Voter\ResourceVoter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,13 +28,14 @@ final class BlockResolver
      * resolve
      *
      * @param  array               $data
+     * @param  \App\Entity\User    $user
      * @param  \App\Entity\Session $entity
      * @param  int                 $entityIndex
      * @param  bool                $clone
      *
      * @return ErrorResolver
      */
-    public function resolve(array $data, Session $entity, int $entityIndex = 0, bool $clone = false): ErrorResolver
+    public function resolve(array $data, User $user, Session $entity, int $entityIndex = 0, bool $clone = false): ErrorResolver
     {
         $errors = [];
         foreach($data as $index => $item) {
@@ -61,6 +63,10 @@ final class BlockResolver
             $block->setDescription($item['description'] ?? null);
             $block->setObjective($item['objective'] ?? null);
             $block->setInstruction($item['instruction'] ?? null);
+            if ($block->getUser() === null) {
+                $block->setUser($user);
+            }
+            $block->setUser($user);
             $violations = $this->validator->validate($block, groups:['Default', $group]);
             if (count($violations) > 0) {
                 /** @var ConstraintViolationInterface $violation */
@@ -78,7 +84,13 @@ final class BlockResolver
             } else {
                 $activities = ($item['activities']) ?? [];
                 /** @var ErrorResolver $errorResolver */
-                $errorResolver = $this->activityResolver->resolve($activities, $block, $index, $clone);
+                $errorResolver = $this->activityResolver->resolve(
+                    user: $user,
+                    data: $activities,
+                    entity: $block,
+                    entityIndex: $index,
+                    clone: $clone
+                );
                 if ($errorResolver->isValid() === false) {
                     $errors = array_merge($errors, $errorResolver->errors);
                 } else {
