@@ -8,6 +8,7 @@ use App\Form\Api\ApiBlockType;
 use App\Repository\BlockRepository;
 use App\Security\Voter\ResourceVoter;
 use App\Service\ActivityResolver;
+use App\Service\Api\FormErrorFormatter;
 use App\Service\ErrorResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,9 +18,12 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 use OpenApi\Attributes as OA;
 use Nelmio\ApiDocBundle\Attribute\Model;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[Route('/api/blocs', name: 'api_blocs_')]
 #[IsGranted('IS_AUTHENTICATED')]
@@ -30,7 +34,9 @@ final class BlockController extends AbstractController
         private BlockRepository $blockRepository,
         private EntityManagerInterface $entityManager,
         private FormFactoryInterface $formFactory,
-        private ActivityResolver $activityResolver
+        private ActivityResolver $activityResolver,
+        private FormErrorFormatter $formErrorFormatter,
+        private ValidatorInterface $validator
     )
     {
     }
@@ -49,9 +55,9 @@ final class BlockController extends AbstractController
             )
         ]
     )]
-    public function list(): JsonResponse
+    public function list(#[CurrentUser] $user): JsonResponse
     {
-        $entities = $this->blockRepository->findAll();
+        $entities = $this->blockRepository->createQueryFindWithConditions($user)->getQuery()->getResult();
         return $this->json($entities, JsonResponse::HTTP_OK, context:['groups' => ['block:list']]);
     }
 
@@ -85,7 +91,7 @@ final class BlockController extends AbstractController
         ]);
         $data = json_decode($request->getContent(), true);
         $form->submit($data, false);
-        return $this->manageActivity($form, $data, $entity);
+        return $this->manageBlock($form, $data, $entity);
     }
 
     #[Route('/{id}', name: 'update', methods:['PATCH'])]
@@ -116,8 +122,11 @@ final class BlockController extends AbstractController
             'validation_groups' => ['Default', 'block:update'],
         ]);
         $jsonContent = json_decode($request->getContent(), true);
+        if (($jsonContent['activities'] ?? null) === null) {
+            unset($jsonContent['activities']);
+        }
         $form->submit($jsonContent, false);
-        return $this->manageActivity($form, $jsonContent, $entity);
+        return $this->manageBlock($form, $jsonContent, $entity);
     }
 
     #[Route('/{id}', name: 'delete', methods:['DELETE'])]
@@ -144,10 +153,9 @@ final class BlockController extends AbstractController
         return $this->json(null, JsonResponse::HTTP_NO_CONTENT);
     }
 
-    private function manageActivity(FormInterface $form, array $data, Block $entity) : Response
+    private function manageBlock(FormInterface $form, array $data, Block $entity) : Response
     {
         if ($form->isValid() === true) {
-            $this->entityManager->beginTransaction();
             $activities = ($data['activities']) ?? [];
             /** @var ErrorResolver $errorResolver */
             $errorResolver = $this->activityResolver->resolve(
@@ -156,15 +164,27 @@ final class BlockController extends AbstractController
             );
             if ($errorResolver->isValid() === false) {
                 $response = $this->json($errorResolver->errors, JsonResponse::HTTP_BAD_REQUEST);
-                $this->entityManager->rollback();
             } else {
-                $this->entityManager->persist($entity);
-                $this->entityManager->commit();
-                $this->entityManager->flush();
-                $response = $this->json($entity, JsonResponse::HTTP_CREATED, context:['groups' => ['block:detail']]);
+                $entity->setTotalDuration();
+                $violations = $this->validator->validate(
+                    $entity,
+                    groups: ['block:activities']
+                );
+                foreach ($violations as $violation) {
+                    $form->get('activities')->addError(
+                        new FormError($violation->getMessage())
+                    );
+                }
+                if ($form->isValid() === true) {
+                    $this->entityManager->persist($entity);
+                    $this->entityManager->flush();
+                    $response = $this->json($entity, JsonResponse::HTTP_CREATED, context:['groups' => ['block:detail']]);
+                } else {
+                    $response = $this->json($this->formErrorFormatter->format($form), JsonResponse::HTTP_BAD_REQUEST);
+                }
             }
         } else {
-            $response = $this->json($form->getErrors(true), JsonResponse::HTTP_BAD_REQUEST);
+            $response = $this->json($this->formErrorFormatter->format($form), JsonResponse::HTTP_BAD_REQUEST);
         }
         return $response;
     }

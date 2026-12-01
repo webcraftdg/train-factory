@@ -24,24 +24,24 @@ class Activity implements OrganizationRessourceInterface
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list'])]
+    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
     #[NotBlank(groups:['activity:create', 'activity:update'])]
-    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list'])]
+    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
     private ?string $name = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
-    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list'])]
+    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
     private ?string $description = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
-    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list'])]
+    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
     private ?string $objective = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
-    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list'])]
+    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
     private ?string $instruction = null;
 
     #[ORM\Column(length: 20)]
@@ -49,14 +49,14 @@ class Activity implements OrganizationRessourceInterface
         pattern: '/^(?:\d+|\d\[\d\+\d\])$/',
         message: 'La durée doit être un nombre ou respecter le format 2[2+1].'
     )]
-    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list'])]
+    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
     private ?string $duration = '';
 
     /**
      * @var Collection<int, Exercise>
      */
     #[ORM\ManyToMany(targetEntity: Exercise::class, inversedBy: 'activities')]
-    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list'])]
+    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
     private Collection $exercises;
 
     #[ORM\Column(nullable: true)]
@@ -75,17 +75,18 @@ class Activity implements OrganizationRessourceInterface
     private Collection $blocks;
 
     #[ORM\Column(options:['default' => false])]
-    #[Groups(['activity:detail', 'activity:list', 'session:detail'])]
+    #[Groups(['activity:detail', 'activity:list', 'session:detail', 'block:list'])]
     private ?bool $hydration = false;
 
     #[ORM\Column(nullable: true)]
     private ?array $exerciseOrder = null;
 
     #[ORM\Column(options: ['default' => false])]
-    #[Groups(['activity:detail', 'activity:list', 'session:detail'])]
+    #[Groups(['activity:detail', 'activity:list', 'session:detail', 'block:list'])]
     private ?bool $separatorAfter = false;
 
     #[ORM\Column(enumType: Visibility::class)]
+    #[Groups(['activity:detail', 'activity:list', 'session:detail', 'block:list'])]
     private ?Visibility $visibility = Visibility::PRIVATE;
 
     #[ORM\ManyToOne(inversedBy: 'activities')]

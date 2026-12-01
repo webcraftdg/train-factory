@@ -11,6 +11,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints\Count;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 #[ORM\Entity(repositoryClass: BlockRepository::class)]
@@ -65,13 +66,19 @@ class Block implements OrganizationRessourceInterface
      * @var Collection<int, Activity>
      */
     #[ORM\ManyToMany(targetEntity: Activity::class, inversedBy: 'blocks')]
-    #[Groups(['block:detail',  'session:detail'])]
+    #[Count(
+        min: 1,
+        minMessage: 'Un bloc doit contenir au moins une activité.',
+        groups:['block:activities']
+    )]
+    #[Groups([ 'block:detail', 'block:list', 'session:detail'])]
     private Collection $activities;
 
     #[ORM\Column(nullable: true)]
     private ?array $activityOrder = null;
 
     #[ORM\Column(enumType: Visibility::class)]
+    #[Groups(['block:detail',  'session:detail'])]
     private ?Visibility $visibility = Visibility::PRIVATE;
 
     #[ORM\ManyToOne(inversedBy: 'blocks')]
@@ -162,7 +169,7 @@ class Block implements OrganizationRessourceInterface
 
     public function getDuration(): ?int
     {
-        return $this->duration;
+        return ($this->duration) ?? 0;
     }
 
     public function setDuration(int $duration): static

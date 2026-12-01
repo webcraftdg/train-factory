@@ -7,6 +7,7 @@ use App\Entity\User;
 use App\Form\Api\ApiExerciseType;
 use App\Repository\ExerciseRepository;
 use App\Security\Voter\ResourceVoter;
+use App\Service\Api\FormErrorFormatter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -16,6 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use OpenApi\Attributes as OA;
 use Nelmio\ApiDocBundle\Attribute\Model;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/api/exercices', name: 'api_exercices_')]
 #[IsGranted('IS_AUTHENTICATED')]
@@ -25,7 +27,8 @@ final class ExerciseController extends AbstractController
   public function __construct(
         private ExerciseRepository $exerciseRepository,
         private EntityManagerInterface $entityManager,
-        private FormFactoryInterface $formFactory
+        private FormFactoryInterface $formFactory,
+        private FormErrorFormatter $formErrorFormatter
     )
     {
     }
@@ -44,9 +47,9 @@ final class ExerciseController extends AbstractController
             )
         ]
     )]
-    public function list(): JsonResponse
+    public function list(#[CurrentUser] User $user): JsonResponse
     {
-        $exercices = $this->exerciseRepository->findAll();
+        $exercices = $this->exerciseRepository->createQueryFindWithConditions($user)->getQuery()->getResult();
         return $this->json($exercices, JsonResponse::HTTP_OK, context:['groups' => ['exercise:detail']]);
     }
 
@@ -85,7 +88,7 @@ final class ExerciseController extends AbstractController
             $this->entityManager->flush();
             $response = $this->json($entity, JsonResponse::HTTP_CREATED, context:['groups' => ['exercise:detail']]);
         } else {
-            $response = $this->json($form->getErrors(true), JsonResponse::HTTP_BAD_REQUEST);
+            $response = $this->json($this->formErrorFormatter->format($form), JsonResponse::HTTP_BAD_REQUEST);
         }
         return $response;
     }
@@ -124,7 +127,7 @@ final class ExerciseController extends AbstractController
             $this->entityManager->flush();
             $response = $this->json($entity, JsonResponse::HTTP_ACCEPTED, context:['groups' => ['exercise:detail']]);
         } else {
-            $response = $this->json($form->getErrors(true), JsonResponse::HTTP_BAD_REQUEST);
+            $response = $this->json($this->formErrorFormatter->format($form), JsonResponse::HTTP_BAD_REQUEST);
         }
         return $response;
     }

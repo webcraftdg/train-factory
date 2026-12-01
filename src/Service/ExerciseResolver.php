@@ -5,6 +5,7 @@ namespace App\Service;
 use App\Entity\Activity;
 use App\Entity\Exercise;
 use App\Entity\User;
+use App\Enum\Visibility;
 use App\Repository\ExerciseRepository;
 use App\Security\Voter\ResourceVoter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -26,14 +27,13 @@ final class ExerciseResolver
     /**
      * resolve
      *
-     * @param  User                 $user
      * @param  array                $data
      * @param  \App\Entity\Activity $entity
      * @param  int                  $activityIndex
      *
      * @return ErrorResolver
      */
-    public function resolve(User $user, array $data, Activity $entity, int $activityIndex = 0): ErrorResolver
+    public function resolve(array $data, Activity $entity, int $activityIndex = 0): ErrorResolver
     {
         $errors = [];
         foreach($data as $index => $item) {
@@ -58,10 +58,10 @@ final class ExerciseResolver
             }
             /** @var Exercise $exercise */
             $exercise->setName($item['name'] ?? '');
+            $content = $item['visibility'] ?? 'private';
+            $value = Visibility::tryFrom($content) ?? Visibility::PRIVATE;
+            $exercise->setVisibility($value);
             $exercise->setDescription($item['description'] ?? null);
-            if ($exercise->getUser() === null) {
-                $exercise->setUser($user);
-            }
             $violations = $this->validator->validate($exercise, groups:['Default', $group]);
             if (count($violations) > 0) {
                 /** @var ConstraintViolationInterface $violation */

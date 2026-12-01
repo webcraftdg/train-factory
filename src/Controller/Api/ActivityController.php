@@ -20,6 +20,7 @@ use Nelmio\ApiDocBundle\Attribute\Model;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/api/activities', name: 'api_activities_')]
 #[IsGranted('IS_AUTHENTICATED')]
@@ -49,9 +50,9 @@ final class ActivityController extends AbstractController
             )
         ]
     )]
-    public function list(): JsonResponse
+    public function list(#[CurrentUser] $user): JsonResponse
     {
-        $entities = $this->activityRepository->findAll();
+        $entities = $this->activityRepository->createQueryFindWithConditions($user)->getQuery()->getResult();
         return $this->json($entities, JsonResponse::HTTP_OK, context:['groups' => ['activity:list']]);
     }
 
@@ -148,7 +149,7 @@ final class ActivityController extends AbstractController
     {
         if ($form->isValid() === true) {
             $this->entityManager->beginTransaction();
-            $exercicesData = $form->get('exercises')->getData();
+            $exercicesData = ($form->get('exercises')->getData()) ?? [];
             /** @var ErrorResolver $errorResolver */
             $errorResolver = $this->exerciseResolver->resolve(
                 data: $exercicesData,

@@ -26,6 +26,7 @@ class Exercise implements OrganizationRessourceInterface
         'activity:detail',
         'activity:list',
         'block:detail',
+        'block:list',
         'session:detail',
         'session:list'
     ])]
@@ -40,6 +41,7 @@ class Exercise implements OrganizationRessourceInterface
         'activity:list',
         'block:detail',
         'session:detail',
+        'block:list',
         'session:list'
     ])]
     private ?string $name = null;
@@ -53,6 +55,7 @@ class Exercise implements OrganizationRessourceInterface
         'activity:list',
         'block:detail',
         'session:detail',
+        'block:list',
         'session:list'
     ])]
     private ?string $description = null;
@@ -76,6 +79,16 @@ class Exercise implements OrganizationRessourceInterface
     private ?\DateTime $dateArchived = null;
 
     #[ORM\Column(enumType: Visibility::class)]
+    #[Groups([
+        'exercise:detail',
+        'exercises:list',
+        'activity:detail',
+        'activity:list',
+        'block:detail',
+        'block:list',
+        'session:detail',
+        'session:list'
+    ])]
     private ?Visibility $visibility = Visibility::PRIVATE;
 
     #[ORM\ManyToOne(inversedBy: 'exercises')]

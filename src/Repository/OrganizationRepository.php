@@ -25,19 +25,18 @@ class OrganizationRepository extends ServiceEntityRepository
      /**
       * create query
       *
-      * @param  \App\Entity\User|null      $userContext
+      * @param  \App\Entity\User|null      $user
       * @param  array                      $params
       * @param  array                      $orderBy
       *
       * @return \Doctrine\ORM\QueryBuilder
       */
-    public function createQueryFindWithConditions(?User $userContext = null, array $params = [], array $orderBy = ['o.name' => 'ASC']) : QueryBuilder
+    public function createQueryFindWithConditions(User $user, array $params = [], array $orderBy = ['o.name' => 'ASC']) : QueryBuilder
     {
         /** @var User $user */
-        $user = $this->security->getUser();
         $displayAll = $user instanceof User && in_array(User::ROLE_SUPER_ADMIN, $user->getRoles()) === true;
         $querybuilder = $this->prepareQueryBuilder(displayAll:$displayAll);
-        $organization = ($userContext instanceof User) ? $userContext->getOrganization() : null;
+        $organization = ($user instanceof User) ? $user->getOrganization() : null;
         foreach($params as $field => $value) {
             $conditionalAttribute = ':'.$field;
             $querybuilder->andWhere($field.'='.$conditionalAttribute)
