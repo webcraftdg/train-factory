@@ -47,7 +47,7 @@ final class BlockResolver
             } else {
                 $group = 'block:update';
                 $block = $this->blockRepository->find($id);
-                if (!$this->authorizationChecker->isGranted(ResourceVoter::EDIT, $entity)) {
+                if (!$this->authorizationChecker->isGranted(ResourceVoter::EDIT, $block)) {
                     throw new AccessDeniedException();
                 }
                 if ($block === null) {

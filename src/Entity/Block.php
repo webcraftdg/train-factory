@@ -52,7 +52,7 @@ class Block implements OrganizationRessourceInterface
     #[ORM\ManyToMany(targetEntity: Session::class, mappedBy: 'blocks')]
     private Collection $sessions;
 
-    #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     #[Groups(['block:detail'])]
     private ?\DateTime $dateArchived = null;
 
@@ -78,7 +78,7 @@ class Block implements OrganizationRessourceInterface
     private ?array $activityOrder = null;
 
     #[ORM\Column(enumType: Visibility::class)]
-    #[Groups(['block:detail',  'session:detail'])]
+    #[Groups(['block:detail', 'block:list', 'session:detail'])]
     private ?Visibility $visibility = Visibility::PRIVATE;
 
     #[ORM\ManyToOne(inversedBy: 'blocks')]
@@ -318,6 +318,7 @@ class Block implements OrganizationRessourceInterface
             'description' => $this->getDescription(),
             'objective' => $this->getObjective(),
             'instruction' => $this->getInstruction(),
+            'visibility' => $this->getVisibility()->value,
             'activities' => []
         ];
     }

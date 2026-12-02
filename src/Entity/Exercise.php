@@ -249,6 +249,7 @@ class Exercise implements OrganizationRessourceInterface
         return [
             'id' => $this->getId(),
             'name' => $this->getName(),
+            'visibility' => $this->getVisibility()->value,
             'description' => $this->getDescription(),
         ];
     }

@@ -66,6 +66,7 @@ class Session implements OrganizationRessourceInterface
     private ?array $blockOrder = [];
 
     #[ORM\Column(enumType: Visibility::class)]
+    #[Groups(['session:detail', 'session:list'])]
     private ?Visibility $visibility = Visibility::PRIVATE;
 
     #[ORM\ManyToOne(inversedBy: 'sessions')]
@@ -244,6 +245,7 @@ class Session implements OrganizationRessourceInterface
             'name' => $this->getName(),
             'description' => $this->getDescription(),
             'target' => $this->getTarget(),
+            'visibility' => $this->getVisibility()->value,
             'blocks' => []
         ];
     }

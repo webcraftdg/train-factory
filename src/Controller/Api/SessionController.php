@@ -212,7 +212,6 @@ final class SessionController extends AbstractController
     private function manageSession(FormInterface $form, array $data, Session $entity, bool $clone = false) : Response
     {
         if ($form->isValid() === true) {
-            $this->entityManager->beginTransaction();
             $blocks = ($data['blocks']) ?? [];
             /** @var ErrorResolver $errorResolver */
             $errorResolver = $this->blockResolver->resolve(
@@ -222,11 +221,9 @@ final class SessionController extends AbstractController
             );
             if ($errorResolver->isValid() === false) {
                 $response = $this->json($errorResolver->errors, JsonResponse::HTTP_BAD_REQUEST);
-                $this->entityManager->rollback();
             } else {
                 $this->entityManager->persist($entity);
                 $this->entityManager->flush();
-                $this->entityManager->commit();
                 $response = $this->json($entity, JsonResponse::HTTP_CREATED, context:['groups' => ['session:detail']]);
             }
         } else {

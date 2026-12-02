@@ -45,9 +45,11 @@ class Activity implements OrganizationRessourceInterface
     private ?string $instruction = null;
 
     #[ORM\Column(length: 20)]
+    #[NotBlank(groups:['activity:create', 'activity:update'])]
     #[Regex(
         pattern: '/^(?:\d+|\d\[\d\+\d\])$/',
-        message: 'La durée doit être un nombre ou respecter le format 2[2+1].'
+        message: 'La durée doit être un nombre ou respecter le format 2[2+1].',
+        groups:['activity:create', 'activity:update']
     )]
     #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
     private ?string $duration = '';
@@ -188,7 +190,7 @@ class Activity implements OrganizationRessourceInterface
         return $this->duration;
     }
 
-    public function setDuration(string $duration): static
+    public function setDuration(?string $duration): static
     {
         $this->duration = $duration;
 
@@ -354,6 +356,7 @@ class Activity implements OrganizationRessourceInterface
             'instruction' => $this->getInstruction(),
             'duration' => $this->getDuration(),
             'hydration' => $this->isHydration(),
+            'visibility' => $this->getVisibility()->value,
             'separatorAfter' => $this->isSeparatorAfter(),
             'exercises' => []
         ];

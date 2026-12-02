@@ -7,6 +7,7 @@ use App\Entity\User;
 use App\Form\Api\RegistrationFormType;
 use App\Repository\OrganizationRepository;
 use App\Repository\UserRepository;
+use App\Service\Api\FormErrorFormatter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -25,6 +26,7 @@ final class RegistrationController extends AbstractController
   public function __construct(
         private EntityManagerInterface $entityManager,
         private OrganizationRepository $organizationRepository,
+        private FormErrorFormatter $formErrorFormatter,
         private FormFactoryInterface $formFactory
     )
     {
@@ -81,7 +83,7 @@ final class RegistrationController extends AbstractController
             $this->entityManager->flush();
             $response = $this->json($user, JsonResponse::HTTP_CREATED, context:['groups' => ['user:detail']]);
         } else {
-            $response = $this->json($formUser->getErrors(true), JsonResponse::HTTP_BAD_REQUEST);
+            $response = $this->json($this->formErrorFormatter->format($formUser), JsonResponse::HTTP_BAD_REQUEST);
         }
         return $response;
     }
