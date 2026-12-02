@@ -4,15 +4,13 @@ namespace App\Service;
 
 use App\Entity\Activity;
 use App\Entity\Exercise;
-use App\Entity\User;
 use App\Enum\Visibility;
 use App\Repository\ExerciseRepository;
 use App\Security\Voter\ResourceVoter;
+use App\Validator\ResourceAccessValidator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\Validator\ConstraintViolationInterface;
-use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 final class ExerciseResolver
 {
@@ -20,7 +18,7 @@ final class ExerciseResolver
         private readonly ExerciseRepository $exerciseRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly ValidatorInterface $validator,
-        private readonly AuthorizationCheckerInterface $authorizationChecker
+        private readonly ResourceAccessValidator $resourceAccessValidator
     ) {
     }
 
@@ -46,8 +44,18 @@ final class ExerciseResolver
             } else {
                 $group = 'exercise:update';
                 $exercise = $this->exerciseRepository->find($id);
-                if (!$this->authorizationChecker->isGranted(ResourceVoter::EDIT, $exercise)) {
-                    throw new AccessDeniedException();
+                $accessErrors = $this->resourceAccessValidator->validate(
+                    entity: $exercise,
+                    permission: ResourceVoter::EDIT,
+                    path: sprintf(
+                        'activities[%d].exercises[%d]',
+                        $activityIndex,
+                        $index
+                    )
+                );
+                if ($accessErrors !== []) {
+                    $errors = array_merge($errors, $accessErrors);
+                    continue;
                 }
                 if ($exercise === null) {
                     $errors[] = [

@@ -4,15 +4,13 @@ namespace App\Service;
 
 use App\Entity\Block;
 use App\Entity\Session;
-use App\Entity\User;
 use App\Enum\Visibility;
 use App\Repository\BlockRepository;
 use App\Security\Voter\ResourceVoter;
+use App\Validator\ResourceAccessValidator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\Validator\ConstraintViolationInterface;
-use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 final class BlockResolver
 {
     public function __construct(
@@ -20,7 +18,7 @@ final class BlockResolver
         private readonly EntityManagerInterface $entityManager,
         private readonly ValidatorInterface $validator,
         private readonly ActivityResolver $activityResolver,
-        private readonly AuthorizationCheckerInterface $authorizationChecker
+        private readonly ResourceAccessValidator $resourceAccessValidator,
 
     ) {
     }
@@ -47,8 +45,18 @@ final class BlockResolver
             } else {
                 $group = 'block:update';
                 $block = $this->blockRepository->find($id);
-                if (!$this->authorizationChecker->isGranted(ResourceVoter::EDIT, $block)) {
-                    throw new AccessDeniedException();
+                $accessErrors = $this->resourceAccessValidator->validate(
+                    entity: $block,
+                    permission: ResourceVoter::EDIT,
+                    path: sprintf(
+                        'session['.$entityIndex.'].block['.$index.']',
+                        $entityIndex,
+                        $index
+                    )
+                );
+                if ($accessErrors !== []) {
+                    $errors = array_merge($errors, $accessErrors);
+                    continue;
                 }
                 if ($block === null) {
                     $errors[] = [
