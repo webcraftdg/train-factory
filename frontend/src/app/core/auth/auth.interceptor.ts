@@ -10,6 +10,7 @@ import { catchError, switchMap, throwError, shareReplay, finalize, Observable } 
 
 import { Auth } from './auth';
 import { Api } from '../api/api';
+import { environment } from '../../../environments/environment';
 
 let refreshRequest$: Observable<{ token: string }> | null = null;
 
@@ -17,7 +18,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(Auth);
   const router = inject(Router);
 
-  if (!req.url.startsWith('/api/')) {
+  if (!req.url.startsWith(environment.apiBaseUrl + '/')) {
     return next(req);
   }
 

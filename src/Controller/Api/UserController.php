@@ -5,6 +5,7 @@ namespace App\Controller\Api;
 use App\Entity\Organization;
 use App\Entity\User;
 use App\Form\Api\ApiUserFormType;
+use App\Form\Api\RegistrationFormType;
 use App\Repository\OrganizationRepository;
 use App\Repository\UserRepository;
 use App\Security\Voter\UserVoter;
@@ -51,6 +52,31 @@ final class UserController extends AbstractController
     {
         $users = $this->userRepository->createQueryFindWithConditions()->getQuery()->getResult();
         return $this->json($users, JsonResponse::HTTP_OK, context:['groups' => ['user:detail']]);
+    }
+
+    #[Route('/me', methods: ['GET'])]
+    #[IsGranted('IS_AUTHENTICATED')]
+    #[OA\Get(
+        path: '/api/users/me',
+        summary: 'Mon profile',
+        tags:['Utilisateurs'],
+        responses: [
+            new OA\Response(
+                response:200,
+                description: 'Utilisateur connecté',
+                content: new Model(type:User::class, groups:['user:detail'])
+            ),
+             new OA\Response(
+                response:404,
+                description: 'Non trouvé',
+            )
+        ]
+    )]
+    public function profile(#[CurrentUser] User $user): JsonResponse
+    {
+        return $this->json($user, 200, [], [
+            'groups' => ['user:detail']
+        ]);
     }
 
     #[Route('', name: 'create', methods:['POST'])]
@@ -163,20 +189,5 @@ final class UserController extends AbstractController
         $this->entityManager->remove($user);
         $this->entityManager->flush();
         return $this->json(null, JsonResponse::HTTP_NO_CONTENT);
-    }
-
-    private function manageOrganization(string $plainOrganization) : Organization | false
-    {
-        $organization = $this->organizationRepository->findOneBy(['name' => $plainOrganization]);
-        if ($organization === null) {
-            $organization = new Organization();
-            $organization->setName($plainOrganization)
-            ->setDescription('Organization : '.$plainOrganization)
-            ->setActive(true);
-            $this->entityManager->persist($organization);
-        } else {
-            $organization = false;
-        }
-        return $organization;
     }
 }

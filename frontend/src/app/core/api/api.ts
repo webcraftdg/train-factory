@@ -1,10 +1,14 @@
-export enum Api {
-  AUTHENTICATION = '/api/login',
-  REFRESH_TOKEN = '/api/refresh-token',
-  STATS = '/api/stats',
-  SESSIONS = '/api/sessions',
-  SESSIONS_EXPORT = '/api/exports/sessions',
-  ACTIVITIES = '/api/activities',
-  BLOCKS = '/api/blocks',
-  EXERCISES = '/api/exercices'
-}
+import { environment } from '../../../environments/environment';
+
+export const Api = {
+  AUTHENTICATION : environment.apiBaseUrl + '/login',
+  REFRESH_TOKEN : environment.apiBaseUrl + '/refresh-token',
+  STATS : environment.apiBaseUrl + '/stats',
+  SESSIONS : environment.apiBaseUrl + '/sessions',
+  SESSIONS_EXPORT : environment.apiBaseUrl + '/exports/sessions',
+  ACTIVITIES : environment.apiBaseUrl + '/activities',
+  BLOCKS : environment.apiBaseUrl + '/blocks',
+  EXERCISES : environment.apiBaseUrl + '/exercices',
+  USERS : environment.apiBaseUrl + '/users',
+  REGISTER : environment.apiBaseUrl + '/register',
+} as const;
