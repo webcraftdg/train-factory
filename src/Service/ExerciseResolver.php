@@ -28,12 +28,16 @@ final class ExerciseResolver
      * @param  array                $data
      * @param  \App\Entity\Activity $entity
      * @param  int                  $activityIndex
+     * @param  bool                 $syncRelations
      *
      * @return ErrorResolver
      */
-    public function resolve(array $data, Activity $entity, int $activityIndex = 0): ErrorResolver
+    public function resolve(array $data, Activity $entity, int $activityIndex = 0, bool $syncRelations = false): ErrorResolver
     {
         $errors = [];
+        if ($syncRelations === true) {
+            $entity->removeAllExercises();
+        }
         foreach($data as $index => $item) {
 
             $id = ($item['id']) ?? null;
@@ -43,26 +47,39 @@ final class ExerciseResolver
                 $this->entityManager->persist($exercise);
             } else {
                 $group = 'exercise:update';
+                $path = sprintf(
+                    'activities[%d].exercises[%d]',
+                    $activityIndex,
+                    $index
+                );
                 $exercise = $this->exerciseRepository->find($id);
+                if ($exercise === null) {
+                    $errors[] = [
+                        'path' => $path,
+                        'message' => 'Exercise not found => '.$id
+                    ];
+                    continue;
+                }
+                //Check VIEW
                 $accessErrors = $this->resourceAccessValidator->validate(
                     entity: $exercise,
-                    permission: ResourceVoter::EDIT,
-                    path: sprintf(
-                        'activities[%d].exercises[%d]',
-                        $activityIndex,
-                        $index
-                    )
+                    permission: ResourceVoter::VIEW,
+                    path: $path
                 );
                 if ($accessErrors !== []) {
                     $errors = array_merge($errors, $accessErrors);
                     continue;
                 }
-                if ($exercise === null) {
-                    $errors[] = [
-                        'path' => 'activities['.$activityIndex.'].exercises['.$index.']',
-                        'message' => 'Exercise not found => '.$id
-                    ];
+                //CHECK EDIT
+                if ($this->resourceAccessValidator->isGranted(
+                    entity: $exercise,
+                    permission: ResourceVoter::EDIT
+                ) === false) {
+                    $entity->addExercise($exercise);
+                    continue;
                 }
+
+
             }
             /** @var Exercise $exercise */
             $exercise->setName($item['name'] ?? '');

@@ -11,6 +11,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints\Count;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
@@ -250,6 +251,13 @@ class Block implements OrganizationRessourceInterface
         return $this->activities;
     }
 
+    #[Groups(['session:detail', 'block:detail'])]
+    #[SerializedName('activities')]
+    public function getSerializedActivities(): array
+    {
+        return $this->activities->getValues();
+    }
+
     public function getOrderedActivities(): array
     {
         $activities = $this->activities->toArray();
@@ -275,6 +283,12 @@ class Block implements OrganizationRessourceInterface
         $this->activities->removeElement($activity);
 
         return $this;
+    }
+    public function removeAllActivities(): void
+    {
+        foreach ($this->getActivities()->toArray() as $activity) {
+            $this->removeActivity($activity);
+        }
     }
 
     public function __toString()

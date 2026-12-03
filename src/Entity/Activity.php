@@ -12,6 +12,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Override;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints\Regex;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
@@ -205,6 +206,13 @@ class Activity implements OrganizationRessourceInterface
         return $this->exercises;
     }
 
+    #[Groups(['session:detail', 'block:detail', 'activity:detail'])]
+    #[SerializedName('exercises')]
+    public function getSerializedExercises(): array
+    {
+        return $this->exercises->getValues();
+    }
+
     public function getOrderedExercises(): array
     {
         $exercises = $this->exercises->toArray();
@@ -231,6 +239,13 @@ class Activity implements OrganizationRessourceInterface
         $this->exercises->removeElement($exercise);
 
         return $this;
+    }
+
+    public function removeAllExercises(): void
+    {
+        foreach ($this->getExercises()->toArray() as $exercise) {
+            $this->removeExercise($exercise);
+        }
     }
 
     public function getDateArchived(): ?\DateTime

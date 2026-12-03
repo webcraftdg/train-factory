@@ -86,7 +86,7 @@ final class ActivityController extends AbstractController
         ]);
         $data = json_decode($request->getContent(), true);
         $form->submit($data, false);
-        return $this->manageActivity($form, $entity);
+        return $this->manageActivity(form:$form, entity:$entity);
     }
 
     #[Route('/{id}', name: 'update', methods:['PATCH'])]
@@ -117,8 +117,13 @@ final class ActivityController extends AbstractController
             'validation_groups' => ['Default', 'activity:update'],
         ]);
         $jsonContent = json_decode($request->getContent(), true);
+        $syncRelations = ($jsonContent['exercises'] ?? null) !== null;
         $form->submit($jsonContent, false);
-        return $this->manageActivity($form, $entity);
+        return $this->manageActivity(
+            form:$form,
+            entity:$entity,
+            syncRelations:$syncRelations
+        );
     }
 
     #[Route('/{id}', name: 'delete', methods:['DELETE'])]
@@ -145,7 +150,7 @@ final class ActivityController extends AbstractController
         return $this->json(null, JsonResponse::HTTP_NO_CONTENT);
     }
 
-    private function manageActivity(FormInterface $form, Activity $entity) : Response
+    private function manageActivity(FormInterface $form, Activity $entity, bool $syncRelations = false) : Response
     {
         if ($form->isValid() === true) {
             $this->entityManager->beginTransaction();
@@ -153,7 +158,8 @@ final class ActivityController extends AbstractController
             /** @var ErrorResolver $errorResolver */
             $errorResolver = $this->exerciseResolver->resolve(
                 data: $exercicesData,
-                entity: $entity
+                entity: $entity,
+                syncRelations:$syncRelations
             );
             if ($errorResolver->isValid() === false) {
                 $response = $this->json($errorResolver->errors, JsonResponse::HTTP_BAD_REQUEST);

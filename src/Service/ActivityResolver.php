@@ -26,17 +26,20 @@ final class ActivityResolver
     /**
      * resolve
      *
-     * @param  \App\Entity\User  $user
      * @param  array             $data
      * @param  \App\Entity\Block $entity
      * @param  int               $entityIndex
      * @param  bool              $clone
+     * @param  bool              $syncRelations
      *
      * @return ErrorResolver
      */
-    public function resolve(array $data, Block $entity, int $entityIndex = 0, bool $clone = false): ErrorResolver
+    public function resolve(array $data, Block $entity, int $entityIndex = 0, bool $clone = false, bool $syncRelations = false): ErrorResolver
     {
         $errors = [];
+        if ($syncRelations === true) {
+            $entity->removeAllActivities();
+        }
         foreach($data as $index => $item) {
             $id = ($item['id']) ?? null;
             $group = 'activity:create';
@@ -45,25 +48,34 @@ final class ActivityResolver
                 $this->entityManager->persist($activity);
             } else {
                 $group = 'activity:update';
+                $path = sprintf(
+                    'blocks[%d].activities[%d]',
+                    $entityIndex,
+                    $index
+                );
                 $activity = $this->activityRepository->find($id);
+                if ($activity === null) {
+                    $errors[] = [
+                        'path' => $path,
+                        'message' => 'Activity not found => '.$id
+                    ];
+                    continue;
+                }
                 $accessErrors = $this->resourceAccessValidator->validate(
                     entity: $activity,
-                    permission: ResourceVoter::EDIT,
-                    path: sprintf(
-                        'block['.$entityIndex.'].activity['.$index.']',
-                        $entityIndex,
-                        $index
-                    )
+                    permission: ResourceVoter::VIEW,
+                    path: $path
                 );
                 if ($accessErrors !== []) {
                     $errors = array_merge($errors, $accessErrors);
                     continue;
                 }
-                if ($activity === null) {
-                    $errors[] = [
-                        'path' => 'block['.$entityIndex.'].activity['.$index.']',
-                        'message' => 'Exercise not found => '.$id
-                    ];
+                //CHECK EDIT
+                if ($this->resourceAccessValidator->isGranted(
+                    entity: $activity,
+                    permission: ResourceVoter::EDIT
+                ) === false) {
+                    $entity->addActivity($activity);
                     continue;
                 }
             }
@@ -94,11 +106,15 @@ final class ActivityResolver
                 }
             } else {
                 $exercies = ($item['exercises']) ?? [];
+                $syncRelations = ($item['exercises'] ?? null) !== null;
+
                 /** @var ErrorResolver $errorResolver */
                 $errorResolver = $this->exerciseResolver->resolve(
                     data: $exercies,
                     entity: $activity,
-                    activityIndex: $index);
+                    activityIndex: $index,
+                    syncRelations:$syncRelations
+                );
                 if ($errorResolver->isValid() === false) {
                     $errors = array_merge($errors, $errorResolver->errors);
                 } else {

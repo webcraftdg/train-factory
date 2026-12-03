@@ -91,7 +91,7 @@ final class BlockController extends AbstractController
         ]);
         $data = json_decode($request->getContent(), true);
         $form->submit($data, false);
-        return $this->manageBlock($form, $data, $entity);
+        return $this->manageBlock(form:$form, data:$data, entity:$entity);
     }
 
     #[Route('/{id}', name: 'update', methods:['PATCH'])]
@@ -122,11 +122,19 @@ final class BlockController extends AbstractController
             'validation_groups' => ['Default', 'block:update'],
         ]);
         $jsonContent = json_decode($request->getContent(), true);
+        $syncRelations = false;
         if (($jsonContent['activities'] ?? null) === null) {
             unset($jsonContent['activities']);
+        } else {
+            $syncRelations = true;
         }
         $form->submit($jsonContent, false);
-        return $this->manageBlock($form, $jsonContent, $entity);
+        return $this->manageBlock(
+            form:$form,
+            data:$jsonContent,
+            entity:$entity,
+            syncRelations:$syncRelations
+        );
     }
 
     #[Route('/{id}', name: 'delete', methods:['DELETE'])]
@@ -153,14 +161,15 @@ final class BlockController extends AbstractController
         return $this->json(null, JsonResponse::HTTP_NO_CONTENT);
     }
 
-    private function manageBlock(FormInterface $form, array $data, Block $entity) : Response
+    private function manageBlock(FormInterface $form, array $data, Block $entity, bool $syncRelations = false) : Response
     {
         if ($form->isValid() === true) {
             $activities = ($data['activities']) ?? [];
             /** @var ErrorResolver $errorResolver */
             $errorResolver = $this->activityResolver->resolve(
                 data: $activities,
-                entity: $entity
+                entity: $entity,
+                syncRelations:$syncRelations
             );
             if ($errorResolver->isValid() === false) {
                 $response = $this->json($errorResolver->errors, JsonResponse::HTTP_BAD_REQUEST);

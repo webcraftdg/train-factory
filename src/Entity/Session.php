@@ -12,6 +12,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 #[ORM\Entity(repositoryClass: SessionRepository::class)]
@@ -162,6 +163,13 @@ class Session implements OrganizationRessourceInterface
         return $this->blocks;
     }
 
+    #[Groups(['session:detail'])]
+    #[SerializedName('blocks')]
+    public function getSerializedBlocks(): array
+    {
+        return $this->blocks->getValues();
+    }
+
     public function getOrderedBlocks(): array
     {
         $blocks = $this->blocks->toArray();
@@ -188,6 +196,12 @@ class Session implements OrganizationRessourceInterface
         $this->blocks->removeElement($block);
 
         return $this;
+    }
+    public function removeAllBlocks(): void
+    {
+        foreach ($this->getBlocks()->toArray() as $block) {
+            $this->removeBlock($block);
+        }
     }
 
     public function getDateArchived(): ?\DateTime

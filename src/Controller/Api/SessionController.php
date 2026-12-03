@@ -113,7 +113,7 @@ final class SessionController extends AbstractController
         ]);
         $data = json_decode($request->getContent(), true);
         $form->submit($data, false);
-        return $this->manageSession($form, $data, $entity);
+        return $this->manageSession(form:$form, data:$data, entity:$entity);
     }
 
     #[Route('/{id}', name: 'update', methods:['PATCH'])]
@@ -144,8 +144,14 @@ final class SessionController extends AbstractController
             'validation_groups' => ['Default', 'session:update'],
         ]);
         $jsonContent = json_decode($request->getContent(), true);
+        $syncRelations = ($jsonContent['blocks'] ?? null) !== null;
         $form->submit($jsonContent, false);
-        return $this->manageSession($form, $jsonContent, $entity);
+        return $this->manageSession(
+            form:$form,
+            data:$jsonContent,
+            entity:$entity,
+            syncRelations:$syncRelations
+        );
     }
 
 
@@ -182,7 +188,11 @@ final class SessionController extends AbstractController
             'validation_groups' => ['Default', 'session:create'],
         ]);
         $form->submit($data);
-        return $this->manageSession($form, $data, $clone, true);
+        return $this->manageSession(
+            form:$form,
+            data:$data,
+            entity:$clone,
+            clone:true);
     }
 
     #[Route('/{id}', name: 'delete', methods:['DELETE'])]
@@ -209,7 +219,7 @@ final class SessionController extends AbstractController
         return $this->json(null, JsonResponse::HTTP_NO_CONTENT);
     }
 
-    private function manageSession(FormInterface $form, array $data, Session $entity, bool $clone = false) : Response
+    private function manageSession(FormInterface $form, array $data, Session $entity, bool $clone = false, bool $syncRelations = false) : Response
     {
         if ($form->isValid() === true) {
             $blocks = ($data['blocks']) ?? [];
@@ -217,7 +227,8 @@ final class SessionController extends AbstractController
             $errorResolver = $this->blockResolver->resolve(
                 data: $blocks,
                 entity: $entity,
-                clone: $clone
+                clone: $clone,
+                syncRelations:$syncRelations
             );
             if ($errorResolver->isValid() === false) {
                 $response = $this->json($errorResolver->errors, JsonResponse::HTTP_BAD_REQUEST);

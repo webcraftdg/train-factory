@@ -30,12 +30,21 @@ final class BlockResolver
      * @param  \App\Entity\Session $entity
      * @param  int                 $entityIndex
      * @param  bool                $clone
+     * @param  bool                $syncRelations
      *
      * @return ErrorResolver
      */
-    public function resolve(array $data, Session $entity, int $entityIndex = 0, bool $clone = false): ErrorResolver
+    public function resolve(
+        array $data,
+        Session $entity,
+        int $entityIndex = 0,
+        bool $clone = false,
+        bool $syncRelations = false): ErrorResolver
     {
         $errors = [];
+        if ($syncRelations === true) {
+            $entity->removeAllBlocks();
+        }
         foreach($data as $index => $item) {
             $id = ($item['id']) ?? null;
             $group = 'block:create';
@@ -43,13 +52,25 @@ final class BlockResolver
                 $block = new Block();
                 $this->entityManager->persist($block);
             } else {
+                $path = sprintf(
+                    'sessions[%d].blocks[%d]',
+                    $entityIndex,
+                    $index
+                );
                 $group = 'block:update';
                 $block = $this->blockRepository->find($id);
+                if ($block === null) {
+                    $errors[] = [
+                        'path' => $path,
+                        'message' => 'Block not found => '.$id
+                    ];
+                    continue;
+                }
                 $accessErrors = $this->resourceAccessValidator->validate(
                     entity: $block,
-                    permission: ResourceVoter::EDIT,
+                    permission: ResourceVoter::VIEW,
                     path: sprintf(
-                        'session['.$entityIndex.'].block['.$index.']',
+                        $path,
                         $entityIndex,
                         $index
                     )
@@ -58,11 +79,12 @@ final class BlockResolver
                     $errors = array_merge($errors, $accessErrors);
                     continue;
                 }
-                if ($block === null) {
-                    $errors[] = [
-                        'path' => 'session['.$entityIndex.'].block['.$index.']',
-                        'message' => 'Block not found => '.$id
-                    ];
+                //CHECK EDIT
+                if ($this->resourceAccessValidator->isGranted(
+                    entity: $block,
+                    permission: ResourceVoter::EDIT
+                ) === false) {
+                    $entity->addBlock($block);
                     continue;
                 }
             }
@@ -90,12 +112,14 @@ final class BlockResolver
                 }
             } else {
                 $activities = ($item['activities']) ?? [];
+                $syncRelations = ($item['activities'] ?? null) !== null;
                 /** @var ErrorResolver $errorResolver */
                 $errorResolver = $this->activityResolver->resolve(
                     data: $activities,
                     entity: $block,
                     entityIndex: $index,
-                    clone: $clone
+                    clone: $clone,
+                    syncRelations:$syncRelations
                 );
                 if ($errorResolver->isValid() === false) {
                     $errors = array_merge($errors, $errorResolver->errors);

@@ -30,11 +30,22 @@ final class ResourceAccessValidator
         if ($this->authorizationChecker->isGranted($permission, $entity) === false) {
             $error[] = [
                 'path' => $path,
-                    'message' => $message,
+                'message' => $message,
                 'code' => 403
             ];
         }
 
         return $error;
+    }
+
+    public function isGranted(
+        OrganizationRessourceInterface $entity,
+        string $permission
+    ): bool
+    {
+        return $this->authorizationChecker->isGranted(
+            $permission,
+            $entity
+        );
     }
 }
