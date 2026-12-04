@@ -1,20 +1,15 @@
 
 import {
-  FormArray,
   FormBuilder,
   FormGroup,
-  Validators,
-  AbstractControl,
-  ValidationErrors
+  Validators
 } from '@angular/forms';
 
-import {
-  User
-} from '../../../core/models/user';
 
 import {
   Registration, PlainPassword
-} from '../../../core//models/registration';
+} from '../../../core/models/registration';
+import { passwordMatchValidator } from '../../../core/validators/password-match.validator';
 
 
 export function createRegistrationForm(
@@ -44,11 +39,10 @@ export function createPlainPasswordForm(
   plainPassword?: PlainPassword
 ): FormGroup {
   return fb.group({
-    first: fb.nonNullable.control(plainPassword?.first ?? '', [
-      Validators.required,
-    ]),
-    second: fb.nonNullable.control(plainPassword?.second ?? '', [
-      Validators.required
-    ])
+    first: fb.nonNullable.control(plainPassword?.first ?? '', [Validators.required, Validators.minLength(8)]),
+    second: fb.nonNullable.control(plainPassword?.second ?? '', [Validators.required])
+  },
+  {
+    validators: passwordMatchValidator
   });
 }

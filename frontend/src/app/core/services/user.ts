@@ -24,7 +24,7 @@ export class UserService {
   }
 
   getProfil(): Observable<User> {
-    return this.http.get<User>(`${Api.USERS}/me`);
+    return this.http.get<User>(Api.PROFILE);
   }
 
 }

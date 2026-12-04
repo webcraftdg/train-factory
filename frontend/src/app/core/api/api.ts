@@ -10,5 +10,6 @@ export const Api = {
   BLOCKS : environment.apiBaseUrl + '/blocks',
   EXERCISES : environment.apiBaseUrl + '/exercices',
   USERS : environment.apiBaseUrl + '/users',
+  PROFILE : environment.apiBaseUrl + '/users/me',
   REGISTER : environment.apiBaseUrl + '/register',
 } as const;
