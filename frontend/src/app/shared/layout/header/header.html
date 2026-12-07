@@ -40,7 +40,14 @@
           class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-700"
           title="Mon compte"
         >
-          <svg xmlns="http://www.w3.org/2000/svg"
+        <a routerLink="/mon-profil"
+          routerLinkActive="ring-2 ring-slate-400"
+          class="flex h-11 w-11 items-center justify-center
+                  rounded-full bg-slate-700 text-white
+                  transition-colors hover:bg-slate-600"
+          title="Mon profil"
+          aria-label="Mon profil">
+           <svg xmlns="http://www.w3.org/2000/svg"
                width="22" height="22"
                viewBox="0 0 24 24"
                fill="none"
@@ -52,6 +59,7 @@
             <circle cx="12" cy="8" r="4"/>
             <path d="M4 21a8 8 0 0 1 16 0"/>
           </svg>
+        </a>
         </div>
 
         <!-- Déconnexion -->

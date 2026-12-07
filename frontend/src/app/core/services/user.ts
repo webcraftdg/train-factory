@@ -4,6 +4,7 @@ import {User} from '../models/user';
 import { Registration } from '../models/registration';
 import { Observable } from 'rxjs';
 import { Api } from '../api/api';
+import { UserFormData } from '../models/user-form';
 @Service()
 export class UserService {
   private readonly http = inject(HttpClient);
@@ -12,7 +13,7 @@ export class UserService {
     return this.http.post<User>(Api.REGISTER, registration);
   }
 
-  update(id: number, user: User): Observable<User> {
+  update(id: number, user: Partial<UserFormData>): Observable<User> {
     return this.http.patch<User>(
       `${Api.USERS}/${id}`,
       user
@@ -25,6 +26,10 @@ export class UserService {
 
   getProfil(): Observable<User> {
     return this.http.get<User>(Api.PROFILE);
+  }
+
+  getOne(id: number): Observable<User> {
+    return this.http.get<User>(`${Api.USERS}/${id}`);
   }
 
 }

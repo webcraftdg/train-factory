@@ -1,0 +1,361 @@
+<div class="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 lg:py-10">
+
+  <!-- En-tête -->
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold text-slate-900 sm:text-3xl">
+      Modifier un utilisateur
+    </h1>
+
+    <p class="mt-2 text-sm text-slate-500">
+      Gérez les informations du compte utilisateur.
+    </p>
+  </div>
+
+  @if (loading()) {
+
+    <!-- Chargement -->
+    <div class="flex min-h-64 flex-col items-center justify-center
+                rounded-xl border border-slate-200 bg-white">
+
+      <div class="h-10 w-10 animate-spin rounded-full
+                  border-4 border-slate-200 border-t-slate-800">
+      </div>
+
+      <p class="mt-4 text-sm text-slate-500">
+        Chargement des informations...
+      </p>
+
+    </div>
+
+  } @else {
+
+    <!-- Message d'erreur -->
+    @if (error()) {
+      <div role="alert"
+           class="mb-6 rounded-xl border border-red-200
+                  bg-red-50 p-4 text-sm text-red-700">
+
+        {{ error() }}
+
+        @if (!form) {
+          <button type="button"
+                  (click)="loadUser(userId())"
+                  class="mt-3 block min-h-12 rounded-lg
+                         bg-red-700 px-5 text-white">
+            Réessayer
+          </button>
+        }
+
+      </div>
+    }
+
+    <!-- Confirmation -->
+    @if (success()) {
+      <div role="status"
+           class="mb-6 flex items-center gap-3 rounded-xl
+                  border border-green-200 bg-green-50 p-4
+                  text-sm text-green-700">
+
+        <svg class="h-6 w-6 shrink-0"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             aria-hidden="true">
+          <path stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m5 12 4 4L19 6"/>
+        </svg>
+
+        Les informations ont bien été enregistrées.
+
+      </div>
+    }
+
+    @if (form; as userForm) {
+
+      <form [formGroup]="userForm"
+            (ngSubmit)="onSubmit()"
+            class="space-y-6">
+
+        <!-- Informations personnelles -->
+        <section class="overflow-hidden rounded-xl border
+                        border-slate-200 bg-white shadow-sm">
+
+          <div class="border-b border-slate-200 p-5 sm:px-6">
+
+            <h2 class="font-semibold text-slate-900">
+              Informations personnelles
+            </h2>
+
+            <p class="mt-1 text-sm text-slate-500">
+              Informations d'identification de l'utilisateur.
+            </p>
+
+          </div>
+
+          <div class="grid grid-cols-1 gap-5 p-5
+                      sm:grid-cols-2 sm:p-6">
+
+            <!-- Prénom -->
+            <div class="min-w-0">
+
+              <label for="firstname"
+                     class="mb-2 block text-sm font-medium text-slate-700">
+                Prénom
+                <span class="text-red-500">*</span>
+              </label>
+
+              <input id="firstname"
+                     type="text"
+                     formControlName="firstname"
+                     autocomplete="given-name"
+                     class="min-h-12 w-full rounded-lg border
+                            border-slate-300 bg-white px-4 py-3
+                            text-base text-slate-900
+                            focus:border-slate-600 focus:outline-none
+                            focus:ring-2 focus:ring-slate-200"/>
+
+              @if (userForm.get('firstname')?.touched &&
+                   userForm.get('firstname')?.hasError('required')) {
+
+                <p class="mt-2 text-sm text-red-600">
+                  Le prénom est obligatoire.
+                </p>
+
+              }
+
+            </div>
+
+            <!-- Nom -->
+            <div class="min-w-0">
+
+              <label for="lastname"
+                     class="mb-2 block text-sm font-medium text-slate-700">
+                Nom
+                <span class="text-red-500">*</span>
+              </label>
+
+              <input id="lastname"
+                     type="text"
+                     formControlName="lastname"
+                     autocomplete="family-name"
+                     class="min-h-12 w-full rounded-lg border
+                            border-slate-300 bg-white px-4 py-3
+                            text-base text-slate-900
+                            focus:border-slate-600 focus:outline-none
+                            focus:ring-2 focus:ring-slate-200"/>
+
+              @if (userForm.get('lastname')?.touched &&
+                   userForm.get('lastname')?.hasError('required')) {
+
+                <p class="mt-2 text-sm text-red-600">
+                  Le nom est obligatoire.
+                </p>
+
+              }
+
+            </div>
+
+            <!-- Adresse e-mail -->
+            <div class="min-w-0 sm:col-span-2">
+
+              <label for="email"
+                     class="mb-2 block text-sm font-medium text-slate-700">
+                Adresse e-mail
+              </label>
+
+              <input id="email"
+                     type="email"
+                     formControlName="email"
+                     class="min-h-12 w-full rounded-lg border
+                            border-slate-300 px-4 py-3 text-base
+                            disabled:cursor-not-allowed
+                            disabled:bg-slate-100
+                            disabled:text-slate-500"/>
+
+              <p class="mt-2 text-xs leading-relaxed text-slate-500">
+                L'adresse e-mail constitue l'identifiant de connexion
+                et ne peut pas être modifiée actuellement.
+              </p>
+
+            </div>
+
+          </div>
+
+        </section>
+        <section class="overflow-hidden rounded-xl border
+                border-slate-200 bg-white shadow-sm">
+
+        <div class="border-b border-slate-200 p-5 sm:px-6">
+
+          <h2 class="font-semibold text-slate-900">
+            Modifier le mot de passe
+          </h2>
+
+          <p class="mt-1 text-sm text-slate-500">
+            Laissez ces champs vides si vous ne souhaitez pas
+            modifier votre mot de passe.
+          </p>
+
+        </div>
+
+        <div formGroupName="plainPassword"
+            class="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6">
+
+          <!-- Nouveau mot de passe -->
+          <div class="min-w-0">
+
+            <label for="password-first"
+                  class="mb-2 block text-sm font-medium text-slate-700">
+              Nouveau mot de passe
+            </label>
+
+            <input id="password-first"
+                  type="password"
+                  formControlName="first"
+                  autocomplete="new-password"
+                  placeholder="8 caractères minimum"
+                  class="min-h-12 w-full rounded-lg border
+                          border-slate-300 bg-white px-4 py-3
+                          text-base text-slate-900
+                          focus:border-slate-600 focus:outline-none
+                          focus:ring-2 focus:ring-slate-200"/>
+
+            @if (userForm.get('plainPassword.first')?.touched &&
+                userForm.get('plainPassword.first')?.hasError('minlength')) {
+
+              <p class="mt-2 text-sm text-red-600">
+                Le mot de passe doit contenir au moins 8 caractères.
+              </p>
+
+            }
+
+          </div>
+
+          <!-- Confirmation du mot de passe -->
+          <div class="min-w-0">
+
+            <label for="password-second"
+                  class="mb-2 block text-sm font-medium text-slate-700">
+              Confirmation du mot de passe
+            </label>
+
+            <input id="password-second"
+                  type="password"
+                  formControlName="second"
+                  autocomplete="new-password"
+                  placeholder="Confirmer le mot de passe"
+                  class="min-h-12 w-full rounded-lg border
+                          border-slate-300 bg-white px-4 py-3
+                          text-base text-slate-900
+                          focus:border-slate-600 focus:outline-none
+                          focus:ring-2 focus:ring-slate-200"/>
+
+            @if (userForm.get('plainPassword.second')?.touched &&
+                userForm.get('plainPassword')?.hasError('passwordMismatch')) {
+
+              <p class="mt-2 text-sm text-red-600">
+                Les mots de passe ne correspondent pas.
+              </p>
+
+            }
+
+          </div>
+
+        </div>
+
+      </section>
+        <!-- Organisation -->
+        <section class="overflow-hidden rounded-xl border
+                        border-slate-200 bg-white shadow-sm">
+
+          <div class="border-b border-slate-200 p-5 sm:px-6">
+
+            <h2 class="font-semibold text-slate-900">
+              Organisation
+            </h2>
+
+            <p class="mt-1 text-sm text-slate-500">
+              Organisation de rattachement du compte.
+            </p>
+
+          </div>
+
+          <div class="p-5 sm:p-6">
+
+            <div class="flex items-center gap-4 rounded-lg
+                        border border-slate-200 bg-slate-50 p-4">
+
+              <div class="flex h-12 w-12 shrink-0 items-center
+                          justify-center rounded-lg bg-slate-200
+                          text-slate-600">
+
+                <svg class="h-6 w-6"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.5"
+                     aria-hidden="true">
+                  <path stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M3 21h18M5 21V7l8-4v18M13 9h6v12
+                           M8 10v1M8 14v1M8 18v1
+                           M16 12v1M16 16v1"/>
+                </svg>
+
+              </div>
+
+              <div class="min-w-0">
+                <p class="break-words font-medium text-slate-900">
+                  {{ user()?.organization?.name ?? 'Aucune organisation' }}
+                </p>
+
+                <p class="mt-1 text-xs text-slate-500">
+                  Non modifiable
+                </p>
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+        <!-- Modification du mot de passe -->
+        <!-- Actions -->
+        <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
+
+          <button type="submit"
+                  [disabled]="saving()"
+                  class="inline-flex min-h-12 w-full items-center
+                         justify-center gap-3 rounded-lg bg-slate-900
+                         px-6 py-3 text-sm font-semibold text-white
+                         transition-colors hover:bg-slate-700
+                         disabled:cursor-not-allowed
+                         disabled:opacity-50 sm:w-auto">
+
+            @if (saving()) {
+
+              <span class="h-5 w-5 animate-spin rounded-full
+                           border-2 border-white/30 border-t-white">
+              </span>
+
+              Enregistrement...
+
+            } @else {
+
+              Enregistrer les modifications
+
+            }
+
+          </button>
+
+        </div>
+
+      </form>
+
+    }
+
+  }
+
+</div>

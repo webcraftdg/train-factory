@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { createRegistrationForm } from './forms/register-form.factory';
-import { createRegistration } from './models/registration';
+import { createUserForm } from '../../shared/forms/user-form.factory';
+import { UserFormMode } from '../../core/models/user-form-mode';
 import { UserService } from '../../core/services/user';
 import { Registration } from '../../core/models/registration';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -18,7 +18,7 @@ export class Register {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly success = signal(false);
-  readonly form = createRegistrationForm(this.fb, createRegistration());
+  readonly form = createUserForm(this.fb, UserFormMode.REGISTER);
   readonly userService = inject(UserService);
 
    onSubmit(): void {

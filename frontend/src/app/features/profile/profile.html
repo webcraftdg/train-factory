@@ -1,0 +1,321 @@
+<div class="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:py-10">
+
+  <!-- En-tête de page -->
+  <div class="mb-8">
+    <h1 class="text-2xl font-bold text-slate-900 sm:text-3xl">
+      Mon profil
+    </h1>
+    <p class="mt-2 text-sm text-slate-500">
+      Consultez vos informations personnelles et votre compte TrainFactory.
+    </p>
+  </div>
+
+  @if (loading()) {
+
+    <!-- Chargement -->
+    <div class="flex min-h-64 flex-col items-center justify-center
+                rounded-xl border border-slate-200 bg-white">
+
+      <div class="h-10 w-10 animate-spin rounded-full
+                  border-4 border-slate-200 border-t-slate-800">
+      </div>
+
+      <p class="mt-4 text-sm text-slate-500">
+        Chargement de votre profil...
+      </p>
+
+    </div>
+
+  } @else if (error()) {
+
+    <!-- Erreur -->
+    <div class="rounded-xl border border-red-200 bg-red-50 p-6"
+         role="alert">
+
+      <h2 class="font-semibold text-red-800">
+        Une erreur est survenue
+      </h2>
+
+      <p class="mt-2 text-sm text-red-700">
+        {{ error() }}
+      </p>
+
+      <button
+        type="button"
+        (click)="loadUser()"
+        class="mt-4 rounded-lg bg-red-700 px-5 py-2.5
+               text-sm font-medium text-white hover:bg-red-800">
+
+        Réessayer
+
+      </button>
+
+    </div>
+
+  } @else if (user(); as profile) {
+
+    <!-- Identité utilisateur -->
+    <section class="mb-6 overflow-hidden rounded-xl
+                    bg-slate-900 text-white shadow-sm">
+
+      <div class="flex flex-col items-center gap-5 p-6
+                  text-center sm:flex-row sm:p-8 sm:text-left">
+
+        <!-- Avatar -->
+        <div class="flex h-20 w-20 shrink-0 items-center
+                    justify-center rounded-full bg-slate-700
+                    text-2xl font-semibold uppercase">
+
+          {{ profile.firstname.charAt(0) }}{{ profile.lastname.charAt(0) }}
+
+        </div>
+
+        <div class="min-w-0 flex-1">
+
+          <h2 class="break-words text-xl font-bold sm:text-2xl">
+            {{ profile.firstname }} {{ profile.lastname }}
+          </h2>
+
+          <p class="mt-1 break-all text-sm text-slate-300">
+            {{ profile.email }}
+          </p>
+
+          @if (profile.organization) {
+            <p class="mt-2 text-sm text-slate-400">
+              {{ profile.organization.name }}
+            </p>
+          }
+
+        </div>
+          <a [routerLink]="['/utilisateurs', profile.id, 'modifier']"
+            class="inline-flex min-h-12 w-full items-center justify-center
+                    rounded-lg bg-white px-5 py-3 text-sm font-medium
+                    text-slate-900 transition-colors hover:bg-slate-100
+                    sm:w-auto">
+
+              Modifier mes informations
+
+          </a>
+      </div>
+
+    </section>
+
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+
+      <!-- Informations personnelles -->
+      <section class="min-w-0 rounded-xl border border-slate-200
+                      bg-white shadow-sm lg:col-span-2">
+
+        <div class="border-b border-slate-200 px-6 py-5">
+
+          <h2 class="font-semibold text-slate-900">
+            Informations personnelles
+          </h2>
+
+          <p class="mt-1 text-sm text-slate-500">
+            Vos informations d'identification.
+          </p>
+
+        </div>
+
+        <dl class="grid grid-cols-1 gap-6 p-6 sm:grid-cols-2">
+
+          <div class="min-w-0">
+            <dt class="text-sm font-medium text-slate-500">
+              Prénom
+            </dt>
+            <dd class="mt-2 break-words font-medium text-slate-900">
+              {{ profile.firstname }}
+            </dd>
+          </div>
+
+          <div class="min-w-0">
+            <dt class="text-sm font-medium text-slate-500">
+              Nom
+            </dt>
+            <dd class="mt-2 break-words font-medium text-slate-900">
+              {{ profile.lastname }}
+            </dd>
+          </div>
+
+          <div class="min-w-0 sm:col-span-2">
+            <dt class="text-sm font-medium text-slate-500">
+              Adresse e-mail
+            </dt>
+            <dd class="mt-2 break-all font-medium text-slate-900">
+              {{ profile.email }}
+            </dd>
+          </div>
+
+        </dl>
+
+      </section>
+
+      <!-- Compte utilisateur -->
+      <section class="min-w-0 rounded-xl border border-slate-200
+                      bg-white shadow-sm">
+
+        <div class="border-b border-slate-200 px-6 py-5">
+
+          <h2 class="font-semibold text-slate-900">
+            Mon compte
+          </h2>
+
+          <p class="mt-1 text-sm text-slate-500">
+            Statut et droits d'accès.
+          </p>
+
+        </div>
+
+        <dl class="space-y-6 p-6">
+
+          <!-- Statut -->
+          <div>
+            <dt class="mb-2 text-sm font-medium text-slate-500">
+              Statut du compte
+            </dt>
+
+            <dd>
+              @if (profile.active) {
+
+                <span class="inline-flex items-center gap-2
+                             rounded-full bg-green-50 px-3 py-1
+                             text-sm font-medium text-green-700">
+
+                  <span class="h-2 w-2 rounded-full bg-green-500"></span>
+                  Actif
+
+                </span>
+
+              } @else {
+
+                <span class="inline-flex items-center gap-2
+                             rounded-full bg-red-50 px-3 py-1
+                             text-sm font-medium text-red-700">
+
+                  <span class="h-2 w-2 rounded-full bg-red-500"></span>
+                  Inactif
+
+                </span>
+
+              }
+            </dd>
+          </div>
+
+          <!-- Rôles -->
+          <div>
+            <dt class="mb-2 text-sm font-medium text-slate-500">
+              Rôles
+            </dt>
+
+            <dd class="flex flex-wrap gap-2">
+
+              @for (role of profile.roles; track role) {
+
+                <span class="rounded-lg bg-slate-100 px-3 py-1.5
+                             text-xs font-medium text-slate-700">
+
+                  @switch (role) {
+                    @case (Role.SUPER_ADMIN) {
+                      Super administrateur
+                    }
+                    @case (Role.ADMIN) {
+                      Administrateur
+                    }
+                    @case (Role.CREATOR) {
+                      Créateur
+                    }
+                    @case (Role.COACH) {
+                      Moniteur
+                    }
+                    @case (Role.TRAINEE) {
+                      Pratiquant
+                    }
+                    @default {
+                      {{ role }}
+                    }
+                  }
+
+                </span>
+
+              }
+
+            </dd>
+          </div>
+
+        </dl>
+      </section>
+
+      <!-- Organisation -->
+      <section class="min-w-0 rounded-xl border border-slate-200
+                      bg-white shadow-sm lg:col-span-3">
+
+        <div class="border-b border-slate-200 px-6 py-5">
+
+          <h2 class="font-semibold text-slate-900">
+            Mon organisation
+          </h2>
+
+          <p class="mt-1 text-sm text-slate-500">
+            Organisation à laquelle votre compte est rattaché.
+          </p>
+
+        </div>
+
+        <div class="p-6">
+
+          @if (profile.organization; as organization) {
+
+            <div class="flex items-center gap-4">
+
+              <div class="flex h-14 w-14 shrink-0 items-center
+                          justify-center rounded-xl bg-slate-100
+                          text-slate-600">
+
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     class="h-7 w-7"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="1.5"
+                     aria-hidden="true">
+
+                  <path stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M3 21h18M5 21V7l8-4v18M13 9h6v12
+                           M8 10v1M8 14v1M8 18v1
+                           M16 12v1M16 16v1"/>
+
+                </svg>
+
+              </div>
+
+              <div class="min-w-0">
+                <p class="break-words font-semibold text-slate-900">
+                  {{ organization.name }}
+                </p>
+
+                <p class="mt-1 text-sm text-slate-500">
+                  Organisation de rattachement
+                </p>
+              </div>
+
+            </div>
+
+          } @else {
+
+            <p class="text-sm text-slate-500">
+              Aucune organisation associée à ce compte.
+            </p>
+
+          }
+
+        </div>
+
+      </section>
+
+    </div>
+
+  }
+
+</div>

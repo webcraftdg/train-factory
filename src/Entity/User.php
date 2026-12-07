@@ -110,6 +110,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private Collection $exercises;
 
     #[ORM\Column]
+    #[Groups(['user:list', 'user:detail'])]
     private ?bool $active = true;
 
     public function __construct()

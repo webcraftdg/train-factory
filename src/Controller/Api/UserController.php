@@ -2,10 +2,8 @@
 
 namespace App\Controller\Api;
 
-use App\Entity\Organization;
 use App\Entity\User;
 use App\Form\Api\ApiUserFormType;
-use App\Form\Api\RegistrationFormType;
 use App\Repository\OrganizationRepository;
 use App\Repository\UserRepository;
 use App\Security\Voter\UserVoter;
@@ -73,6 +71,31 @@ final class UserController extends AbstractController
         ]
     )]
     public function profile(#[CurrentUser] User $user): JsonResponse
+    {
+        return $this->json($user, 200, [], [
+            'groups' => ['user:detail']
+        ]);
+    }
+
+    #[Route('/{id}', methods: ['GET'])]
+    #[IsGranted(UserVoter::VIEW, subject:'user')]
+    #[OA\Get(
+        path: '/api/users/{id}',
+        summary: 'Lire un utilisateur',
+        tags:['Utilisateurs'],
+        responses: [
+            new OA\Response(
+                response:200,
+                description: 'Get Utilisateur',
+                content: new Model(type:User::class, groups:['user:detail'])
+            ),
+             new OA\Response(
+                response:404,
+                description: 'Non trouvé',
+            )
+        ]
+    )]
+    public function get(User $user): JsonResponse
     {
         return $this->json($user, 200, [], [
             'groups' => ['user:detail']
