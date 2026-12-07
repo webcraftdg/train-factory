@@ -32,6 +32,16 @@ export const routes: Routes = [
       import('./features/users/user-edit/user-edit').then(m => m.UserEdit)
   },
   {
+    path: 'utilisateurs',
+        canActivate: [
+            authGuard,
+            permissionGuard(Role.ADMIN)
+        ],
+        loadComponent: () =>
+            import('./features/users/user-list/user-list')
+                .then(m => m.UserList)
+    },
+  {
     path: 'tableau-de-bord',
     canActivate: [authGuard],
     loadComponent: () =>

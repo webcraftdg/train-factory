@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive} from '@angular/router';
 import { Auth } from '../../../core/auth/auth';
+import { Permissions } from '../../../core/auth/permissions';
 
 @Component({
   selector: 'app-header',
@@ -12,6 +13,7 @@ import { Auth } from '../../../core/auth/auth';
 export class Header {
   readonly auth = inject(Auth);
   private readonly router = inject(Router);
+  private readonly permission = inject(Permissions);
 
   readonly mobileMenuOpen = signal(false);
 
@@ -19,5 +21,9 @@ export class Header {
     this.mobileMenuOpen.set(false);
     this.auth.logout();
     this.router.navigateByUrl('/login');
+  }
+
+  canManageUsers() : boolean {
+    return this.permission.canManageUsers();
   }
 }

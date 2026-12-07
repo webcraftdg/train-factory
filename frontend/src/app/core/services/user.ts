@@ -32,4 +32,8 @@ export class UserService {
     return this.http.get<User>(`${Api.USERS}/${id}`);
   }
 
+  getAll(): Observable<User[]> {
+    return this.http.get<User[]>(Api.USERS);
+  }
+
 }

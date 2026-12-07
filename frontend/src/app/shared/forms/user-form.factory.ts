@@ -38,6 +38,7 @@ export function createUserForm(
   });
   switch(mode) {
     case UserFormMode.REGISTER:
+    case UserFormMode.CREATE:
       form.addControl('plainOrganization',
         fb.nonNullable.control(data?.plainOrganization ?? '', [Validators.required])
       );

@@ -80,4 +80,7 @@ export class Permissions {
     canExportSession(): boolean {
         return this.hasRole(Role.COACH);
     }
+    canManageUsers() : boolean {
+      return this.hasRole(Role.ADMIN);
+    }
 }
