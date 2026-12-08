@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Activity;
 use App\Entity\User;
+use App\Service\ParamsQueryResolver;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -13,7 +14,9 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class ActivityRepository extends OrganizationResourceRepository
 {
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(
+        ManagerRegistry $registry,
+        private ParamsQueryResolver $paramsQueryResolver)
     {
         parent::__construct($registry, Activity::class);
     }
@@ -33,11 +36,8 @@ class ActivityRepository extends OrganizationResourceRepository
         array $orderBy = ['a.name' => 'ASC']) : QueryBuilder
     {
         $querybuilder = $this->prepareQueryBuilder();
-        foreach($params as $field => $value) {
-            $conditionalAttribute = ':'.$field;
-            $querybuilder->andWhere($field.'='.$conditionalAttribute)
-            ->setParameter($field, $value);
-        }
+        $querybuilder = $this->paramsQueryResolver->resolve($querybuilder, 'a', $params);
+
         foreach($orderBy as $field => $order) {
             $querybuilder->addOrderBy($field, $order);
         }

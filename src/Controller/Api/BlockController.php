@@ -48,10 +48,18 @@ final class BlockController extends AbstractController
         summary: 'Liste des blocs',
         tags:['Blocs'],
         responses: [
-            new OA\Response(
-                response:200,
+               new OA\Response(
+                response: 200,
                 description: 'Liste des blocs',
-                content: new Model(type:ApiBlockType::class, groups:['block:list'])
+                content: new OA\JsonContent(
+                    type: 'array',
+                    items: new OA\Items(
+                        ref: new Model(
+                            type: ApiBlockType::class,
+                            groups: ['block:list']
+                        )
+                    )
+                )
             )
         ]
     )]

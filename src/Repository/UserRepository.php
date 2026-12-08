@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Organization;
 use App\Entity\User;
+use App\Service\ParamsQueryResolver;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -19,6 +20,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 {
     public function __construct(
         private Security $security,
+        private ParamsQueryResolver $paramsQueryResolver,
         ManagerRegistry $registry)
     {
         parent::__construct($registry, User::class);
@@ -53,11 +55,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         $isSuperAdmin = $user instanceof User && in_array(User::ROLE_SUPER_ADMIN, $user->getRoles()) === true;
         $querybuilder = $this->prepareQueryBuilder(displayAll:$isSuperAdmin);
         $organization = ($user instanceof User) ? $user->getOrganization() : null;
-        foreach($params as $field => $value) {
-            $conditionalAttribute = ':'.$field;
-            $querybuilder->andWhere($field.'='.$conditionalAttribute)
-            ->setParameter($field, $value);
-        }
+        $querybuilder = $this->paramsQueryResolver->resolve($querybuilder, 'u', $params);
         foreach($orderBy as $field => $order) {
             $querybuilder->addOrderBy($field, $order);
         }

@@ -41,9 +41,17 @@ final class ExerciseController extends AbstractController
         tags:['Exercices'],
         responses: [
             new OA\Response(
-                response:200,
+                response: 200,
                 description: 'Liste des exercices',
-                content: new Model(type:User::class, groups:['exercise:detail'])
+                content: new OA\JsonContent(
+                    type: 'array',
+                    items: new OA\Items(
+                        ref: new Model(
+                            type: Exercise::class,
+                            groups: ['exercise:detail']
+                        )
+                    )
+                )
             )
         ]
     )]

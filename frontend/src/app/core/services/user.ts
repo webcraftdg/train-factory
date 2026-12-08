@@ -20,7 +20,7 @@ export class UserService {
     );
   }
 
-  create(user: User): Observable<User> {
+  create(user: UserFormData): Observable<User> {
     return this.http.patch<User>(Api.USERS,user);
   }
 

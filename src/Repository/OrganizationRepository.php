@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Organization;
 use App\Entity\User;
+use App\Service\ParamsQueryResolver;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -14,9 +15,10 @@ use Symfony\Bundle\SecurityBundle\Security;
  */
 class OrganizationRepository extends ServiceEntityRepository
 {
+    private string $prefix = 'o';
     public function __construct(
-        private Security $security,
-        ManagerRegistry $registry
+        ManagerRegistry $registry,
+        private ParamsQueryResolver $paramsResolver
         )
     {
         parent::__construct($registry, Organization::class);
@@ -37,11 +39,7 @@ class OrganizationRepository extends ServiceEntityRepository
         $displayAll = $user instanceof User && in_array(User::ROLE_SUPER_ADMIN, $user->getRoles()) === true;
         $querybuilder = $this->prepareQueryBuilder(displayAll:$displayAll);
         $organization = ($user instanceof User) ? $user->getOrganization() : null;
-        foreach($params as $field => $value) {
-            $conditionalAttribute = ':'.$field;
-            $querybuilder->andWhere($field.'='.$conditionalAttribute)
-            ->setParameter($field, $value);
-        }
+        $querybuilder = $this->paramsResolver->resolve($querybuilder, $this->prefix, $params);
         foreach($orderBy as $field => $order) {
             $querybuilder->addOrderBy($field, $order);
         }
@@ -61,9 +59,9 @@ class OrganizationRepository extends ServiceEntityRepository
      */
     private function prepareQueryBuilder(bool $displayAll = false) : QueryBuilder
     {
-        $querybuilder = $this->createQueryBuilder('o');
+        $querybuilder = $this->createQueryBuilder($this->prefix);
         if ($displayAll === false) {
-            $querybuilder->andWhere('o.active = 1');
+            $querybuilder->andWhere($this->prefix.'.active = 1');
         }
         return $querybuilder;
     }

@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Session;
 use App\Entity\User;
+use App\Service\ParamsQueryResolver;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -13,7 +14,9 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class SessionRepository extends OrganizationResourceRepository
 {
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(
+        ManagerRegistry $registry,
+        private ParamsQueryResolver $paramsQueryResolver)
     {
         parent::__construct($registry, Session::class);
     }
@@ -31,6 +34,7 @@ class SessionRepository extends OrganizationResourceRepository
     public function createQueryFindWithConditions(User $user, array $params = [], array $orderBy = ['s.name' => 'ASC']) : QueryBuilder
     {
         $querybuilder = $this->prepareQueryBuilder();
+        $querybuilder = $this->paramsQueryResolver->resolve($querybuilder, 's', $params);
         foreach($params as $field => $value) {
             $conditionalAttribute = ':'.$field;
             $querybuilder->andWhere($field.'='.$conditionalAttribute)

@@ -25,11 +25,18 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/profile/profile').then(m => m.Profile)
   },
+  {
+    path: 'utilisateurs/creer',
+    canActivate: [authGuard, permissionGuard(Role.ADMIN)],
+      loadComponent: () =>
+          import('./features/users/user-manage/user-manage')
+              .then(m => m.UserManage)
+  },
    {
     path: 'utilisateurs/:id/modifier',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/users/user-edit/user-edit').then(m => m.UserEdit)
+      import('./features/users/user-manage/user-manage').then(m => m.UserManage)
   },
   {
     path: 'utilisateurs',

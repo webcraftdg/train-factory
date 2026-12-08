@@ -2,11 +2,13 @@
 
 namespace App\Controller\Api;
 
+use App\Entity\Organization;
 use App\Entity\User;
 use App\Form\Api\ApiUserFormType;
 use App\Repository\OrganizationRepository;
 use App\Repository\UserRepository;
 use App\Security\Voter\UserVoter;
+use App\Service\OrganizationResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -16,6 +18,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use OpenApi\Attributes as OA;
 use Nelmio\ApiDocBundle\Attribute\Model;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
@@ -23,11 +27,12 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class UserController extends AbstractController
 {
 
-  public function __construct(
+    public function __construct(
         private UserRepository $userRepository,
         private EntityManagerInterface $entityManager,
-        private OrganizationRepository $organizationRepository,
-        private FormFactoryInterface $formFactory
+        private FormFactoryInterface $formFactory,
+        private Security $security,
+        private OrganizationResolver $organizationResolver
     )
     {
     }
@@ -127,14 +132,34 @@ final class UserController extends AbstractController
     public function create(Request $request, UserPasswordHasherInterface $userPassordHasher, #[CurrentUser] User $currentUser): JsonResponse
     {
         $user = new User();
+        $isSuperAdmin = $this->security->isGranted(User::ROLE_SUPER_ADMIN);
         $formUser = $this->formFactory->create(ApiUserFormType::class, $user, [
             'validation_groups' => ['Default', 'user:create'],
+            'is_super_admin' => $isSuperAdmin
         ]);
         $jsonContent = json_decode($request->getContent(), true);
         $formUser->submit($jsonContent, false);
+        $organization = $currentUser->getOrganization();
+        if ($isSuperAdmin === true) {
+            $organization = $user->getOrganization();
+            if ($organization === null && !empty($jsonContent['plainOrganization'])) {
+                $organization = $this->organizationResolver->resolve(
+                    $jsonContent['plainOrganization']
+                );
+            }
+        }
+        if ($organization === false) {
+            $formUser->addError(
+                new FormError('Cette organisation existe déjà.')
+            );
+        } elseif ($organization === null) {
+            $formUser->addError(
+                new FormError('L’organisation est absente.')
+            );
+        }
         if ($formUser->isValid() === true) {
             $user->setPassword($userPassordHasher->hashPassword($user, $user->getPlainPassword()));
-            $user->setOrganization($currentUser->getOrganization());
+            $user->setOrganization($organization);
             $this->entityManager->persist($user);
             $this->entityManager->flush();
             $response = $this->json($user, JsonResponse::HTTP_CREATED, context:['groups' => ['user:detail']]);

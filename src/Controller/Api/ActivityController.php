@@ -44,9 +44,17 @@ final class ActivityController extends AbstractController
         tags:['Activities'],
         responses: [
             new OA\Response(
-                response:200,
-                description: 'Liste des exercices',
-                content: new Model(type:ApiActivityType::class, groups:['activity:list'])
+                response: 200,
+                description: 'Liste des activités',
+                content: new OA\JsonContent(
+                    type: 'array',
+                    items: new OA\Items(
+                        ref: new Model(
+                            type: ApiActivityType::class,
+                            groups: ['activity:list']
+                        )
+                    )
+                )
             )
         ]
     )]

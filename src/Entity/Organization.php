@@ -23,16 +23,19 @@ class Organization
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['user:list', 'user:detail', 'user:registration', 'organization:detail'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups(['user:list', 'user:detail', 'user:registration'])]
+    #[Groups(['user:list', 'user:detail', 'user:registration', 'organization:detail'])]
     private ?string $name = null;
 
     #[ORM\Column(type: Types::TEXT)]
+    #[Groups(['user:list', 'user:detail', 'user:registration', 'organization:detail'])]
     private ?string $description = null;
 
     #[ORM\Column]
+    #[Groups(['user:list', 'user:detail', 'user:registration', 'organization:detail'])]
     private ?bool $active = null;
 
     #[ORM\Column]

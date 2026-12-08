@@ -47,10 +47,18 @@ final class SessionController extends AbstractController
         summary: 'Liste des séances',
         tags:['Sessions'],
         responses: [
-            new OA\Response(
-                response:200,
+             new OA\Response(
+                response: 200,
                 description: 'Liste des séances',
-                content: new Model(type:ApiSessionType::class, groups:['session:detail'])
+                content: new OA\JsonContent(
+                    type: 'array',
+                    items: new OA\Items(
+                        ref: new Model(
+                            type: ApiSessionType::class,
+                            groups: ['session:detail']
+                        )
+                    )
+                )
             )
         ]
     )]

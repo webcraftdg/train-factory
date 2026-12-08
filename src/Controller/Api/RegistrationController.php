@@ -8,6 +8,7 @@ use App\Form\Api\RegistrationFormType;
 use App\Repository\OrganizationRepository;
 use App\Repository\UserRepository;
 use App\Service\Api\FormErrorFormatter;
+use App\Service\OrganizationResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -27,7 +28,8 @@ final class RegistrationController extends AbstractController
         private EntityManagerInterface $entityManager,
         private OrganizationRepository $organizationRepository,
         private FormErrorFormatter $formErrorFormatter,
-        private FormFactoryInterface $formFactory
+        private FormFactoryInterface $formFactory,
+        private OrganizationResolver $organizationResolver
     )
     {
     }
@@ -64,7 +66,7 @@ final class RegistrationController extends AbstractController
         $formUser->submit($jsonContent, false);
         $organization = false;
         if (isset($jsonContent['plainOrganization']) === true) {
-            $organization = $this->manageOrganization($jsonContent['plainOrganization']);
+            $organization = $this->organizationResolver->resolve($jsonContent['plainOrganization']);
             if ($organization === false) {
                 $formUser->get('plainOrganization')->addError(
                     new FormError(
@@ -86,21 +88,5 @@ final class RegistrationController extends AbstractController
             $response = $this->json($this->formErrorFormatter->format($formUser), JsonResponse::HTTP_BAD_REQUEST);
         }
         return $response;
-    }
-
-
-    private function manageOrganization(string $plainOrganization) : Organization | false
-    {
-        $organization = $this->organizationRepository->findOneBy(['name' => $plainOrganization]);
-        if ($organization === null) {
-            $organization = new Organization();
-            $organization->setName($plainOrganization)
-            ->setDescription('Organization : '.$plainOrganization)
-            ->setActive(true);
-            $this->entityManager->persist($organization);
-        } else {
-            $organization = false;
-        }
-        return $organization;
     }
 }

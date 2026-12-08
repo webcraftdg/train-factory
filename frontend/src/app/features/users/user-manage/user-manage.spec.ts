@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { UserEdit } from './user-edit';
+import { UserEdit } from './user-manage';
 
 describe('UserEdit', () => {
   let component: UserEdit;

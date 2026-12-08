@@ -18,7 +18,8 @@ export function createUserForm(
   fb: FormBuilder,
   mode: UserFormMode,
   data?:UserFormData,
-  isAdministration: boolean = false
+  isAdministration: boolean = false,
+  isSuperAdmin: boolean = false
 ): FormGroup {
   const form:FormGroup = fb.group({
     email: fb.nonNullable.control(
@@ -38,12 +39,15 @@ export function createUserForm(
   });
   switch(mode) {
     case UserFormMode.REGISTER:
+        form.addControl('plainOrganization', fb.control(''));
+        break;
     case UserFormMode.CREATE:
-      form.addControl('plainOrganization',
-        fb.nonNullable.control(data?.plainOrganization ?? '', [Validators.required])
-      );
+      if (isSuperAdmin === true) {
+          form.addControl('organization', fb.control<number | null>(null));
+          form.addControl('plainOrganization', fb.control(''));
+      }
       break;
-     case UserFormMode.EDIT:
+    case UserFormMode.EDIT:
         if (isAdministration === true) {
           form.addControl('role',
             fb.nonNullable.control(data?.role ?? '', [Validators.required])

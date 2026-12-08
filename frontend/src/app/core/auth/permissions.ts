@@ -83,4 +83,10 @@ export class Permissions {
     canManageUsers() : boolean {
       return this.hasRole(Role.ADMIN);
     }
+    isSuperAdmin(): boolean {
+      return this.hasRole(Role.SUPER_ADMIN);
+    }
+    isAdmin(): boolean {
+      return this.hasRole(Role.ADMIN);
+    }
 }
