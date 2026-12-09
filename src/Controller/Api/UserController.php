@@ -193,8 +193,10 @@ final class UserController extends AbstractController
     )]
     public function update(User $user, Request $request, UserPasswordHasherInterface $userPassordHasher): JsonResponse
     {
+        $isSuperAdmin = $this->security->isGranted(User::ROLE_SUPER_ADMIN);
         $formUser = $this->formFactory->create(ApiUserFormType::class, $user, [
             'validation_groups' => ['Default', 'user:update'],
+            'is_super_admin' => $isSuperAdmin
         ]);
         $jsonContent = json_decode($request->getContent(), true);
         $updatePass = false;

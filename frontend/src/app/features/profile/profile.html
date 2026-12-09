@@ -87,7 +87,9 @@
           }
 
         </div>
-          <a [routerLink]="['/utilisateurs', profile.id, 'modifier']"
+          <a
+              [routerLink]="['/utilisateurs', profile.id, 'modifier']"
+              [queryParams]="{ from: 'profil' }"
             class="inline-flex min-h-12 w-full items-center justify-center
                     rounded-lg bg-white px-5 py-3 text-sm font-medium
                     text-slate-900 transition-colors hover:bg-slate-100

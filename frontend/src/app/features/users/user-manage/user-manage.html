@@ -238,8 +238,7 @@
                     Organisation
                 </h2>
 
-                @if (mode === UserFormMode.CREATE
-                    && permissions.isSuperAdmin()) {
+                @if (permissions.isSuperAdmin()) {
 
                     <p class="mt-2 text-sm text-slate-500">
                         Sélectionnez une organisation existante

@@ -4,14 +4,13 @@ namespace App\Form\Api;
 
 use App\Entity\Organization;
 use App\Entity\User;
-use App\Repository\OrganizationRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
-use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -41,8 +40,10 @@ class ApiUserFormType extends AbstractType
             $builder->add('organization', EntityType::class, [
                 'class' => Organization::class,
                 'required' => false
-            ])->add('plainOrganization', TextareaType::class, [
-            'required' => false,
+            ])
+            ->add('active', CheckboxType::class, ['required' => false])
+            ->add('plainOrganization', TextType::class, [
+                 'required' => false,
             ]);
         }
     }

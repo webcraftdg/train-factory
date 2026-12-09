@@ -14,8 +14,10 @@
       </p>
     </div>
 
-    <a routerLink="/utilisateurs/creer"
-       class="inline-flex min-h-12 w-full items-center justify-center
+    <a
+      routerLink="/utilisateurs/creer"
+      [queryParams]="{ from: 'utilisateurs' }"
+      class="inline-flex min-h-12 w-full items-center justify-center
               gap-2 rounded-lg bg-slate-900 px-5 py-3
               text-sm font-semibold text-white
               transition-colors hover:bg-slate-700 sm:w-auto">
@@ -252,8 +254,10 @@
                         lg:col-span-2 lg:justify-end
                         lg:border-0 lg:pt-0">
 
-              <a [routerLink]="['/utilisateurs', user.id, 'modifier']"
-                 class="inline-flex min-h-11 w-full items-center
+              <a
+                [routerLink]="['/utilisateurs', user.id, 'modifier']"
+                [queryParams]="{ from: 'utilisateurs' }"
+                class="inline-flex min-h-11 w-full items-center
                         justify-center gap-2 rounded-lg border
                         border-slate-300 px-4 py-2 text-sm
                         font-medium text-slate-700 transition-colors

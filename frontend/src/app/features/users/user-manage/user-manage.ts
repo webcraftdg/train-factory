@@ -1,6 +1,6 @@
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { UserService } from '../../../core/services/user';
 import { User } from '../../../core/models/user';
 import { UserFormData } from '../../../core/models/user-form';
@@ -11,6 +11,15 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Permissions, Role } from '../../../core/auth/permissions';
 import { OrganizationService } from '../../../core/services/organization';
 import { Organization } from '../../../core/models/organization';
+import {
+    debounceTime,
+    distinctUntilChanged,
+    switchMap,
+    catchError,
+    of
+} from 'rxjs';
+
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink],
@@ -23,6 +32,7 @@ export class UserManage implements OnInit
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly userService = inject(UserService);
+  private readonly router = inject(Router);
   readonly permissions = inject(Permissions);
   private mode:UserFormMode = UserFormMode.CREATE;
   public form: FormGroup | null = null;
@@ -36,6 +46,7 @@ export class UserManage implements OnInit
   readonly userId = signal<number>(-1);
   private readonly organizationService = inject(OrganizationService);
   private readonly destroyRef = inject(DestroyRef);
+  public returnUrl = '/mon-profil';
 
 readonly organizations = signal<Organization[]>([]);
 readonly organizationLoading = signal(false);
@@ -76,8 +87,8 @@ readonly organizationSearch = new FormControl('', {
         next: (response) => {
           this.saving.set(false);
           this.success.set(true);
-           this.form?.get('plainPassword')?.reset();
-          console.log('Utilisateur enregistrée :', response);
+          this.manageRedirection();
+          this.router.navigateByUrl(this.returnUrl);
         },
 
         error: (error: HttpErrorResponse) => {
@@ -102,9 +113,14 @@ readonly organizationSearch = new FormControl('', {
           const userData = this.loadData(this.user());
           this.form = createUserForm(
             this.fb,
-            UserFormMode.EDIT,
-            userData, false
+            this.mode,
+            userData,
+            this.permissions.isAdmin(),
+            this.permissions.isSuperAdmin()
           );
+          if (userData.organization?.id) {
+            this.selectedOrganization.set(userData.organization);
+          }
           this.loading.set(false);
           this.mode = UserFormMode.EDIT;
         },
@@ -118,10 +134,13 @@ readonly organizationSearch = new FormControl('', {
           this.fb,
           this.mode,
           undefined,
-          true,
+          this.permissions.isAdmin(),
           this.permissions.isSuperAdmin()
       );
       this.loading.set(false);
+    }
+    if (this.permissions.isSuperAdmin()) {
+        this.initOrganizationSearch();
     }
   }
 
@@ -158,4 +177,35 @@ readonly organizationSearch = new FormControl('', {
 
       this.organizations.set([]);
   }
+
+  private initOrganizationSearch(): void {
+      this.organizationSearch.valueChanges.pipe(
+          debounceTime(300),
+          distinctUntilChanged(),
+          switchMap(name => {
+              if (name.trim().length < 2) {
+                  this.organizationLoading.set(false);
+                  return of([]);
+              }
+
+              this.organizationLoading.set(true);
+
+              return this.organizationService.search(name.trim()).pipe(
+                  catchError(() => of([]))
+              );
+          }),
+          takeUntilDestroyed(this.destroyRef)
+      ).subscribe(organizations => {
+          this.organizations.set(organizations);
+          this.organizationLoading.set(false);
+      });
+  }
+
+  private manageRedirection() : void {
+    const from = this.route.snapshot.queryParamMap.get('from');
+    this.returnUrl = from === 'utilisateurs'
+        || this.mode === UserFormMode.CREATE
+            ? '/utilisateurs'
+            : '/mon-profil';
+    }
 }

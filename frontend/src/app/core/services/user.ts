@@ -21,7 +21,7 @@ export class UserService {
   }
 
   create(user: UserFormData): Observable<User> {
-    return this.http.patch<User>(Api.USERS,user);
+    return this.http.post<User>(Api.USERS,user);
   }
 
   getProfil(): Observable<User> {

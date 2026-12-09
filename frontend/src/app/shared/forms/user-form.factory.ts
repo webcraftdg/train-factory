@@ -42,23 +42,30 @@ export function createUserForm(
         form.addControl('plainOrganization', fb.control(''));
         break;
     case UserFormMode.CREATE:
-      if (isSuperAdmin === true) {
+      if (isSuperAdmin === true || isAdministration === true) {
+          form.addControl('role',
+            fb.nonNullable.control(data?.role ?? '', [Validators.required])
+          );
+      }
+       if (isSuperAdmin === true) {
           form.addControl('organization', fb.control<number | null>(null));
           form.addControl('plainOrganization', fb.control(''));
       }
       break;
     case UserFormMode.EDIT:
-        if (isAdministration === true) {
+        if (isSuperAdmin === true || isAdministration === true) {
           form.addControl('role',
             fb.nonNullable.control(data?.role ?? '', [Validators.required])
-          );
-          form.addControl('organization',
-            fb.nonNullable.control(data?.organization ?? '', [Validators.required])
           );
           form.addControl('active',
             fb.nonNullable.control(data?.active ?? '', [Validators.required])
           );
-
+        }
+        if (isSuperAdmin === true) {
+          form.addControl('organization',
+            fb.control<number | null>(data?.organization?.id ?? null)
+          );
+          form.addControl('plainOrganization', fb.control(''));
         }
       break;
   }
