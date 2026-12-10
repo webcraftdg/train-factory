@@ -71,9 +71,11 @@ final class ActivityResolver
                     continue;
                 }
                 //CHECK EDIT
+                $permission = ($clone === true) ? ResourceVoter::DUPLICATE : ResourceVoter::EDIT;
+
                 if ($this->resourceAccessValidator->isGranted(
                     entity: $activity,
-                    permission: ResourceVoter::EDIT
+                    permission: $permission
                 ) === false) {
                     $entity->addActivity($activity);
                     continue;

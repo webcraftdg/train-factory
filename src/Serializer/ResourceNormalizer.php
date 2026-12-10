@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Serializer;
+
+use App\Interface\OrganizationRessourceInterface;
+use App\Security\Voter\ResourceVoter;
+use ArrayObject;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+final class ResourceNormalizer implements NormalizerInterface
+{
+
+    public function __construct(
+        #[Autowire(service:'serializer.normalizer.object')] private readonly NormalizerInterface $nomalizer,
+        private readonly AuthorizationCheckerInterface $authorizationChecker
+    )
+    {
+    }
+    /**
+     * support normalization
+     *
+     * @param  mixed       $data
+     * @param  string|null $format
+     * @param  array       $context
+     *
+     * @return bool
+     */
+    public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
+    {
+        return $data instanceof OrganizationRessourceInterface;
+    }
+
+    /**
+     * get support types
+     *
+     * @param  string|null $format
+     *
+     * @return array
+     */
+    public function getSupportedTypes(?string $format): array
+    {
+        return [
+            OrganizationRessourceInterface::class => true,
+        ];
+    }
+
+    /**
+     * nortmalize
+     *
+     * @param  mixed                                         $data
+     * @param  string|null                                   $format
+     * @param  array                                         $context
+     *
+     * @return array|string|int|float|bool|\ArrayObject|null
+     */
+    public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|ArrayObject|null
+    {
+        $normalizeData = $this->nomalizer->normalize($data, $format, $context);
+        $normalizeData['cabEdit'] = $this->authorizationChecker->isGranted(ResourceVoter::EDIT, $data);
+        return $normalizeData;
+    }
+}

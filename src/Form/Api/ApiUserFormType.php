@@ -20,6 +20,7 @@ class ApiUserFormType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $isSuperAdmin = ($options['is_super_admin']) ?? false;
+        $isAdmin = ($options['is_admin']) ?? false;
         $builder
             ->add('email')
             ->add('lastname')
@@ -41,10 +42,12 @@ class ApiUserFormType extends AbstractType
                 'class' => Organization::class,
                 'required' => false
             ])
-            ->add('active', CheckboxType::class, ['required' => false])
             ->add('plainOrganization', TextType::class, [
                  'required' => false,
             ]);
+        }
+        if ($isAdmin === true || $isSuperAdmin === true) {
+            $builder->add('active', CheckboxType::class, ['required' => false]);
         }
     }
 
@@ -54,6 +57,7 @@ class ApiUserFormType extends AbstractType
             'data_class' => User::class,
             'csrf_protection' => false,
             'is_super_admin' => false,
+            'is_admin' => false,
             'validation_groups' => ['Default'],
         ]);
         $resolver->setAllowedTypes('is_super_admin', 'bool');

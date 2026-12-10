@@ -191,7 +191,7 @@ final class SessionController extends AbstractController
         $clone = new Session();
         $data = $this->sessionNormalizer->normalize($entity);
         unset($data['id']);
-        $data['name'] = 'Copie '.$entity->getName();
+        $data['name'] = $this->manageCloneName($entity);
         $form = $this->formFactory->create(ApiSessionType::class, $clone, [
             'validation_groups' => ['Default', 'session:create'],
         ]);
@@ -249,5 +249,15 @@ final class SessionController extends AbstractController
             $response = $this->json(['errors' => $this->formErrorFormatter->format($form)], JsonResponse::HTTP_BAD_REQUEST);
         }
         return $response;
+    }
+
+    private function manageCloneName(Session $entity, string $suffix = null) : string
+    {
+        $name = 'Copie '.$entity->getName().'-'.$suffix;
+        $entityExist = $this->sessionRepository->findOneBy(['name' => $name]);
+        if ($entityExist instanceof Session) {
+            $name = $this->manageCloneName($entity, uniqid());
+        }
+        return $name;
     }
 }

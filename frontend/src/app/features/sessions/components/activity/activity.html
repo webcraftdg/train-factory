@@ -1,6 +1,7 @@
 
 <ng-container [formGroup]="form()">
-    <td class="mobile-summary">
+  <tr>
+        <td class="mobile-summary">
       <button type="button" class="flex w-full items-center justify-between gap-2 p-3 text-left font-semibold"
         [attr.aria-expanded]="!mobileCollapsed() || (form().invalid && form().touched)" (click)="mobileCollapsed.update(value => !value)">
         <span>Situation {{ mobileIndex() + 1 }} · {{ exerciseCount() }} exercice(s)</span>
@@ -210,4 +211,78 @@
 
       </div>
     </td>
+  </tr>
+  <tr class="activity-actions bg-slate-50"
+      [class.mobile-collapsed]="mobileCollapsed() && !(form().invalid && form().touched)">
+
+      <td colspan="2"
+          class="border-b border-r border-slate-400 p-2">
+
+          <div class="flex flex-wrap items-center gap-2">
+
+              <button
+                  type="button"
+                  (click)="openExerciseSelector()"
+                  [disabled]="exerciseCount() >= 2"
+                  class="inline-flex min-h-11 items-center gap-2
+                        rounded-lg bg-blue-600 px-3 py-2
+                        text-sm font-semibold text-white
+                        hover:bg-blue-700 disabled:opacity-40">
+
+                  <span class="text-lg">+</span>
+                  Ajouter un exercice
+              </button>
+
+              @if (exerciseSelectorOpen()) {
+                  <app-exercise-selector
+                      [exercises]="availableExercises()"
+                      (selected)="selectExistingExercise($event)"
+                      (closed)="exerciseSelectorOpen.set(false)"
+                      (createRequested)="openExerciseCreate()"
+                  />
+              } @else if (exerciseCreateOpen()) {
+                  <app-exercise-create
+                      (created)="onExerciseCreated($event)"
+                      (closed)="cancelExerciseCreate()"
+                  />
+              }
+
+          </div>
+      </td>
+
+      <td colspan="3" class="border-b border-slate-400 p-2">
+
+          <div class="flex flex-wrap items-center
+                      justify-start gap-x-4 gap-y-2
+                      lg:justify-end">
+
+              <label class="flex min-h-11 items-center gap-2 text-sm">
+                  <input
+                      type="checkbox"
+                      formControlName="hydration"
+                      class="h-4 w-4 accent-blue-600"
+                  />
+                  Hydratation
+              </label>
+
+              <label class="flex min-h-11 items-center gap-2 text-sm">
+                  <input
+                      type="checkbox"
+                      formControlName="separatorAfter"
+                      class="h-4 w-4 accent-blue-600"
+                  />
+                  Séparation
+              </label>
+
+              <div class="w-full sm:w-40">
+                  <app-visibility-selector
+                      [control]="visibilityControl"
+                      label="Visibilité de l'activité"
+                      [showLabel]="false"
+                  />
+              </div>
+
+          </div>
+      </td>
+  </tr>
 </ng-container>

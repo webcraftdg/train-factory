@@ -80,9 +80,10 @@ final class BlockResolver
                     continue;
                 }
                 //CHECK EDIT
+                $permission = ($clone === true) ? ResourceVoter::DUPLICATE : ResourceVoter::EDIT;
                 if ($this->resourceAccessValidator->isGranted(
                     entity: $block,
-                    permission: ResourceVoter::EDIT
+                    permission: $permission
                 ) === false) {
                     $entity->addBlock($block);
                     continue;

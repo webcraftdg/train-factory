@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { Api } from './api';
 import { Exercise } from '../../features/sessions/models/session';
+import { removeCanEdit } from '../../shared/utils/payload.utils';
 
 
 @Injectable({
@@ -26,7 +27,7 @@ export class ExerciseService {
   }
 
   create(exercise: Exercise): Observable<Exercise> {
-    return this.http.post<Exercise>(Api.EXERCISES, exercise).pipe(
+    return this.http.post<Exercise>(Api.EXERCISES, removeCanEdit(exercise)).pipe(
       tap(response => this._exercises.update(exercises => [...exercises, response]))
     );
   }

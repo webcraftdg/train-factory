@@ -1,5 +1,6 @@
 import { Injectable, inject, computed } from '@angular/core';
 import { Auth } from './auth';
+import { Visibility } from '../models/visibility';
 
 export enum Role {
     SUPER_ADMIN = 'ROLE_SUPER_ADMIN',
@@ -88,5 +89,16 @@ export class Permissions {
     }
     isAdmin(): boolean {
       return this.hasRole(Role.ADMIN);
+    }
+    getAvailableVisibilities() : Visibility[]
+    {
+      const visibilities: Visibility[] = [
+          Visibility.PRIVATE,
+          Visibility.ORGANIZATION
+      ];
+      if (this.isSuperAdmin() === true) {
+        visibilities.push(Visibility.GLOBAL);
+      }
+      return visibilities;
     }
 }

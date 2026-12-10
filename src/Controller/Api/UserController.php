@@ -196,7 +196,8 @@ final class UserController extends AbstractController
         $isSuperAdmin = $this->security->isGranted(User::ROLE_SUPER_ADMIN);
         $formUser = $this->formFactory->create(ApiUserFormType::class, $user, [
             'validation_groups' => ['Default', 'user:update'],
-            'is_super_admin' => $isSuperAdmin
+            'is_super_admin' => $isSuperAdmin,
+            'is_admin' => $this->security->isGranted(User::ROLE_ADMIN)
         ]);
         $jsonContent = json_decode($request->getContent(), true);
         $updatePass = false;
