@@ -15,8 +15,10 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class BlockType extends AbstractType
 {
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $user = $options['user'] ?? null;
         $builder
             ->add('name', TextType::class, ['label' => 'Nom'])
             ->add('description', TextareaType::class, ['label' => 'Description'])
@@ -30,8 +32,8 @@ class BlockType extends AbstractType
                 'class' => Activity::class,
                 'label'  => 'Choix des activités',
                 'choice_label' => fn (Activity $activity): string => (string) $activity,
-                'query_builder' => function (ActivityRepository $repository) {
-                        return $repository->createQueryFindWithConditions();
+                'query_builder' => function (ActivityRepository $repository) use ($user){
+                        return $repository->createQueryFindWithConditions($user);
                 },
                 'multiple' => true,
                 'expanded' => false,
@@ -44,6 +46,7 @@ class BlockType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => Block::class,
+            'user' => null,
         ]);
     }
 }

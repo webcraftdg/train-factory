@@ -6,9 +6,11 @@
     "start": "ng serve",
     "build": "ng build",
     "build:prod": "ng build --configuration production --base-href / --deploy-url /angular/",
+    "build:dev": "ng build --configuration development --base-href / --deploy-url /angular/",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "publish": "npm run build:prod && mkdir -p ../public/angular && rsync -a --delete dist/frontend/browser/ ../public/angular/"
+    "publish": "npm run build:prod && mkdir -p ../public/angular && rsync -a --delete dist/frontend/browser/ ../public/angular/",
+    "publish:dev": "npm run build:dev && mkdir -p ../public/angular && rsync -a --delete dist/frontend/browser/ ../public/angular/"
   },
   "private": true,
   "packageManager": "npm@12.2.2",

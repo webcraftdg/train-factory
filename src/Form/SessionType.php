@@ -17,6 +17,7 @@ class SessionType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $user = $options['user'] ?? null;
         $builder
             ->add('name', TextType::class, ['label' => 'Nom'])
             ->add('description', TextareaType::class, ['label' => 'Description'])
@@ -29,8 +30,8 @@ class SessionType extends AbstractType
                 'class' => Block::class,
                 'label'  => 'Choix des blocs',
                 'choice_label' => fn (Block $block): string => (string) $block,
-                'query_builder' => function (BlockRepository $repository) {
-                        return $repository->createQueryFindWithConditions();
+                'query_builder' => function (BlockRepository $repository) use ($user){
+                        return $repository->createQueryFindWithConditions($user);
                 },
                 'multiple' => true,
                 'expanded' => false,
@@ -43,6 +44,7 @@ class SessionType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => Session::class,
+            'user' => null
         ]);
     }
 }

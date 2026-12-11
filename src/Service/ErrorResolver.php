@@ -13,4 +13,18 @@ final class ErrorResolver
     {
         return $this->errors === [];
     }
+
+    public function getStatusCode(): int
+    {
+        $statusCode = 400;
+
+        foreach ($this->errors as $error) {
+            if (($error['code'] ?? 400) === 403) {
+                $statusCode = 403;
+                break;
+            }
+        }
+
+        return $statusCode;
+    }
 }

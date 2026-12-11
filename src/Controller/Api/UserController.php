@@ -2,9 +2,13 @@
 
 namespace App\Controller\Api;
 
+use App\Entity\Organization;
 use App\Entity\User;
-use App\Form\Api\RegistrationFormType;
+use App\Form\Api\ApiUserFormType;
+use App\Repository\OrganizationRepository;
 use App\Repository\UserRepository;
+use App\Security\Voter\UserVoter;
+use App\Service\OrganizationResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -14,16 +18,21 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use OpenApi\Attributes as OA;
 use Nelmio\ApiDocBundle\Attribute\Model;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/api/users', name: 'api_users_')]
 final class UserController extends AbstractController
 {
 
-  public function __construct(
+    public function __construct(
         private UserRepository $userRepository,
         private EntityManagerInterface $entityManager,
-        private FormFactoryInterface $formFactory
+        private FormFactoryInterface $formFactory,
+        private Security $security,
+        private OrganizationResolver $organizationResolver
     )
     {
     }
@@ -44,8 +53,58 @@ final class UserController extends AbstractController
     )]
     public function list(): JsonResponse
     {
-        $users = $this->userRepository->findAll();
+        $users = $this->userRepository->createQueryFindWithConditions()->getQuery()->getResult();
         return $this->json($users, JsonResponse::HTTP_OK, context:['groups' => ['user:detail']]);
+    }
+
+    #[Route('/me', methods: ['GET'])]
+    #[IsGranted('IS_AUTHENTICATED')]
+    #[OA\Get(
+        path: '/api/users/me',
+        summary: 'Mon profile',
+        tags:['Utilisateurs'],
+        responses: [
+            new OA\Response(
+                response:200,
+                description: 'Utilisateur connecté',
+                content: new Model(type:User::class, groups:['user:detail'])
+            ),
+             new OA\Response(
+                response:404,
+                description: 'Non trouvé',
+            )
+        ]
+    )]
+    public function profile(#[CurrentUser] User $user): JsonResponse
+    {
+        return $this->json($user, 200, [], [
+            'groups' => ['user:detail']
+        ]);
+    }
+
+    #[Route('/{id}', methods: ['GET'])]
+    #[IsGranted(UserVoter::VIEW, subject:'user')]
+    #[OA\Get(
+        path: '/api/users/{id}',
+        summary: 'Lire un utilisateur',
+        tags:['Utilisateurs'],
+        responses: [
+            new OA\Response(
+                response:200,
+                description: 'Get Utilisateur',
+                content: new Model(type:User::class, groups:['user:detail'])
+            ),
+             new OA\Response(
+                response:404,
+                description: 'Non trouvé',
+            )
+        ]
+    )]
+    public function get(User $user): JsonResponse
+    {
+        return $this->json($user, 200, [], [
+            'groups' => ['user:detail']
+        ]);
     }
 
     #[Route('', name: 'create', methods:['POST'])]
@@ -56,7 +115,7 @@ final class UserController extends AbstractController
         tags:['Utilisateurs'],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new Model(type:RegistrationFormType::class)
+            content: new Model(type:ApiUserFormType::class)
         ),
         responses: [
             new OA\Response(
@@ -70,16 +129,37 @@ final class UserController extends AbstractController
             )
         ]
     )]
-    public function create(Request $request, UserPasswordHasherInterface $userPassordHasher): JsonResponse
+    public function create(Request $request, UserPasswordHasherInterface $userPassordHasher, #[CurrentUser] User $currentUser): JsonResponse
     {
         $user = new User();
-        $formUser = $this->formFactory->create(RegistrationFormType::class, $user, [
+        $isSuperAdmin = $this->security->isGranted(User::ROLE_SUPER_ADMIN);
+        $formUser = $this->formFactory->create(ApiUserFormType::class, $user, [
             'validation_groups' => ['Default', 'user:create'],
+            'is_super_admin' => $isSuperAdmin
         ]);
-        $userData = json_decode($request->getContent(), true);
-        $formUser->submit($userData, false);
+        $jsonContent = json_decode($request->getContent(), true);
+        $formUser->submit($jsonContent, false);
+        $organization = $currentUser->getOrganization();
+        if ($isSuperAdmin === true) {
+            $organization = $user->getOrganization();
+            if ($organization === null && !empty($jsonContent['plainOrganization'])) {
+                $organization = $this->organizationResolver->resolve(
+                    $jsonContent['plainOrganization']
+                );
+            }
+        }
+        if ($organization === false) {
+            $formUser->addError(
+                new FormError('Cette organisation existe déjà.')
+            );
+        } elseif ($organization === null) {
+            $formUser->addError(
+                new FormError('L’organisation est absente.')
+            );
+        }
         if ($formUser->isValid() === true) {
             $user->setPassword($userPassordHasher->hashPassword($user, $user->getPlainPassword()));
+            $user->setOrganization($organization);
             $this->entityManager->persist($user);
             $this->entityManager->flush();
             $response = $this->json($user, JsonResponse::HTTP_CREATED, context:['groups' => ['user:detail']]);
@@ -90,14 +170,14 @@ final class UserController extends AbstractController
     }
 
     #[Route('/{id}', name: 'update', methods:['PATCH'])]
-    #[IsGranted(User::ROLE_ADMIN)]
+    #[IsGranted(UserVoter::EDIT, subject:'user')]
     #[OA\Patch(
         path: '/api/users/{id}',
         summary: 'Mettre à jour un utilisateur',
         tags:['Utilisateurs'],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new Model(type:RegistrationFormType::class)
+            content: new Model(type:ApiUserFormType::class)
         ),
         responses: [
             new OA\Response(
@@ -113,8 +193,11 @@ final class UserController extends AbstractController
     )]
     public function update(User $user, Request $request, UserPasswordHasherInterface $userPassordHasher): JsonResponse
     {
-        $formUser = $this->formFactory->create(RegistrationFormType::class, $user, [
+        $isSuperAdmin = $this->security->isGranted(User::ROLE_SUPER_ADMIN);
+        $formUser = $this->formFactory->create(ApiUserFormType::class, $user, [
             'validation_groups' => ['Default', 'user:update'],
+            'is_super_admin' => $isSuperAdmin,
+            'is_admin' => $this->security->isGranted(User::ROLE_ADMIN)
         ]);
         $jsonContent = json_decode($request->getContent(), true);
         $updatePass = false;
@@ -136,7 +219,7 @@ final class UserController extends AbstractController
     }
 
     #[Route('/{id}', name: 'delete', methods:['DELETE'])]
-    #[IsGranted(User::ROLE_ADMIN)]
+    #[IsGranted(UserVoter::DELETE, subject:'user')]
     #[OA\Delete(
         path: '/api/users/{id}',
         summary: 'Supprimer un utilisateur',

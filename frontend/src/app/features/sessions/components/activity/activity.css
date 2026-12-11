@@ -1,30 +1,21 @@
 :host {
-  vertical-align: top;
+    vertical-align: top;
 }
 
 textarea {
-  min-height: 3rem;
-  overflow-wrap: anywhere;
+    min-height: 3rem;
+    overflow-wrap: anywhere;
 }
 
 input,
 textarea {
-  box-sizing: border-box;
+    box-sizing: border-box;
 }
 
-.mobile-summary, .mobile-label { display: none; }
-.hydration-label { flex-wrap: wrap; font-size: .75rem; }
-.hydration-label span { min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 767px) {
-  :host { display: block; }
-  :host > td { display: block; width: 100%; border-right: 0; }
-  :host > .mobile-summary { display: block; background: #e2e8f0; }
-  :host(.mobile-collapsed) > td:not(.mobile-summary) { display: none; }
-  .mobile-label { display: block; padding: .65rem .75rem 0; font-weight: 600; color: #334155; }
-  .hydration-label { font-size: .875rem; flex-wrap: nowrap; }
-  input, textarea { font-size: 16px; }
+.mobile-summary,
+.mobile-label {
+    display: none;
 }
-
 
 .activity-textarea {
     display: block;
@@ -38,6 +29,63 @@ textarea[formControlName="objective"] {
 }
 
 @media (max-width: 767px) {
+
+    :host {
+        display: block;
+        margin-top: .75rem;
+        border: 1px solid #cbd5e1;
+        border-radius: .5rem;
+        background: white;
+        overflow: hidden;
+    }
+
+    :host > tr {
+        display: block;
+    }
+
+    :host > tr > td {
+        display: block;
+        width: 100%;
+        border-right: 0;
+    }
+
+    :host > tr > .mobile-summary {
+        display: block;
+        background: #e2e8f0;
+    }
+
+    :host(.mobile-collapsed) > tr > td:not(.mobile-summary) {
+        display: none;
+    }
+
+    :host(.mobile-collapsed) > .activity-actions {
+        display: none;
+    }
+
+    .mobile-label {
+        display: block;
+        padding: .65rem .75rem 0;
+        font-weight: 600;
+        color: #334155;
+    }
+
+    .activity-actions {
+        border-top: 1px solid #cbd5e1;
+    }
+
+    .activity-actions > td {
+        border: 0;
+    }
+
+    .activity-actions button {
+        min-height: 44px;
+    }
+
+    input,
+    textarea {
+        font-size: 16px;
+    }
+
     .activity-textarea {
         min-height: 5rem;
     }

@@ -67,7 +67,12 @@
           </p>
         }
       </div>
-
+     <div>
+          <app-visibility-selector
+              [control]="visibilityControl"
+              label="Visibilité de l'exercice"
+          />
+      </div>
       @if (error()) {
         <p role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-600">
           {{ error() }}
@@ -84,7 +89,6 @@
       >
         Annuler
       </button>
-
       <button
         type="button"
         (click)="save()"

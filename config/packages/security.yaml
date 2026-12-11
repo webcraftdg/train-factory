@@ -19,6 +19,7 @@ security:
         login:
             pattern: ^/api/login
             stateless: true
+            user_checker: App\Security\UserChecker
             json_login:
                 check_path: /api/login
                 username_path: email
@@ -28,6 +29,7 @@ security:
         api:
             pattern: ^/api
             stateless: true
+            user_checker: App\Security\UserChecker
             entry_point: jwt
             jwt: ~
             refresh_jwt:
@@ -35,12 +37,12 @@ security:
         main:
             lazy: true
             provider: app_user_provider
-
+            user_checker: App\Security\UserChecker
             form_login:
                 login_path: bo_login
                 check_path: bo_login
                 enable_csrf: true
-
+                default_target_path: /bo
             logout:
                 path: bo_logout
                 target: bo_login
@@ -51,16 +53,20 @@ security:
             # https://symfony.com/doc/current/security/impersonating_user.html
             # switch_user: true
     role_hierarchy:
+        ROLE_SUPER_ADMIN: ROLE_ADMIN
         ROLE_ADMIN: ROLE_CREATOR
         ROLE_CREATOR: ROLE_COACH
         ROLE_COACH: ROLE_TRAINEE
     # Note: Only the *first* matching rule is applied
     access_control:
-        - { path: ^/api/login, roles: PUBLIC_ACCESS }
+        - { path: ^/bo/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/bo, roles: ROLE_SUPER_ADMIN }
+        - { path: ^/api/login$, roles: PUBLIC_ACCESS }
         - { path: ^/api/doc, roles: PUBLIC_ACCESS }
-        - { path: ^/login, roles: PUBLIC_ACCESS }
-        - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
         - { path: ^/api/refresh-token$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/register$, roles: PUBLIC_ACCESS }
+        - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
+        - { path: ^/login$, roles: PUBLIC_ACCESS }
 
 when@test:
     security:

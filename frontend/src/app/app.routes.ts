@@ -14,6 +14,40 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/login/login').then(m => m.Login)
   },
+   {
+    path: 'registration',
+    loadComponent: () =>
+      import('./features/register/register').then(m => m.Register)
+  },
+  {
+    path: 'mon-profil',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/profile/profile').then(m => m.Profile)
+  },
+  {
+    path: 'utilisateurs/creer',
+    canActivate: [authGuard, permissionGuard(Role.ADMIN)],
+      loadComponent: () =>
+          import('./features/users/user-manage/user-manage')
+              .then(m => m.UserManage)
+  },
+   {
+    path: 'utilisateurs/:id/modifier',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/users/user-manage/user-manage').then(m => m.UserManage)
+  },
+  {
+    path: 'utilisateurs',
+        canActivate: [
+            authGuard,
+            permissionGuard(Role.ADMIN)
+        ],
+        loadComponent: () =>
+            import('./features/users/user-list/user-list')
+                .then(m => m.UserList)
+    },
   {
     path: 'tableau-de-bord',
     canActivate: [authGuard],

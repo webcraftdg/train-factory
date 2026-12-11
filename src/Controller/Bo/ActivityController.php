@@ -14,24 +14,25 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/bo/activites', name:'bo_activity_')]
-#[IsGranted('IS_AUTHENTICATED')]
+#[IsGranted(User::ROLE_SUPER_ADMIN)]
 final class ActivityController extends AbstractController
 {
     #[Route(name: 'index', methods: ['GET'])]
-    public function index(ActivityRepository $activityRepository): Response
+    public function index(ActivityRepository $activityRepository, #[CurrentUser] User $user): Response
     {
         return $this->render('bo/activity/index.html.twig', [
-            'activities' => $activityRepository->createQueryFindWithConditions()->getQuery()->getResult(),
+            'activities' => $activityRepository->createQueryFindWithConditions($user)->getQuery()->getResult(),
         ]);
     }
 
     #[Route('/creer', name: 'new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, #[CurrentUser] User $user): Response
     {
         $activity = new Activity();
-        $form = $this->createForm(ActivityType::class, $activity);
+        $form = $this->createForm(ActivityType::class, $activity,['user' => $user]);
         $form->handleRequest($request);
         $order = json_decode(
             $form->get('exerciseOrder')->getData() ?: '[]',
@@ -70,11 +71,12 @@ final class ActivityController extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Activity $activity, EntityManagerInterface $entityManager): Response
+    public function edit(Request $request, Activity $activity, EntityManagerInterface $entityManager, #[CurrentUser] User $user): Response
     {
         $form = $this->createForm(
             ActivityType::class,
-            $activity
+            $activity,
+            ['user' => $user]
         );
         $form->handleRequest($request);
         $order = json_decode(
@@ -126,7 +128,6 @@ final class ActivityController extends AbstractController
     }
 
     #[Route('/{id}/archiver', name: 'archived', methods: ['GET'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function archived(Activity $activity, EntityManagerInterface $entityManager): Response
     {
         $activity->setDateArchived(new DateTime());

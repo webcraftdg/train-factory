@@ -15,9 +15,10 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/bo/exercices', name:'bo_exercise_')]
-#[IsGranted('IS_AUTHENTICATED')]
+#[IsGranted(User::ROLE_SUPER_ADMIN)]
 final class ExerciseController extends AbstractController
 {
     #[Route(name: 'index', methods: ['GET'])]
@@ -25,10 +26,10 @@ final class ExerciseController extends AbstractController
         title:'Liste des exercices',
         section:'Exercices'
     )]
-    public function index(ExerciseRepository $exerciseRepository): Response
+    public function index(ExerciseRepository $exerciseRepository, #[CurrentUser] User $user): Response
     {
         return $this->render('bo/exercise/index.html.twig', [
-            'exercises' => $exerciseRepository->createQueryFindWithConditions()->getQuery()->getResult(),
+            'exercises' => $exerciseRepository->createQueryFindWithConditions($user)->getQuery()->getResult(),
         ]);
     }
 
@@ -105,7 +106,6 @@ final class ExerciseController extends AbstractController
     }
 
     #[Route('/{id}/archiver', name: 'archived', methods: ['GET'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function archived(Request $request, Exercise $exercise, EntityManagerInterface $entityManager): Response
     {
         $exercise->setDateArchived(new DateTime());

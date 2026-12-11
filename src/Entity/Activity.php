@@ -2,58 +2,64 @@
 
 namespace App\Entity;
 
+use App\Enum\Visibility;
+use App\Interface\OrganizationRessourceInterface;
 use App\Repository\ActivityRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Override;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints\Regex;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 #[ORM\Entity(repositoryClass: ActivityRepository::class)]
 #[ORM\HasLifecycleCallbacks]
-class Activity
+class Activity implements OrganizationRessourceInterface
 {
     const ACTIVITY_HYDRATATION_DURATION = 2;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list'])]
+    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
     #[NotBlank(groups:['activity:create', 'activity:update'])]
-    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list'])]
+    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
     private ?string $name = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
-    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list'])]
+    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
     private ?string $description = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
-    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list'])]
+    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
     private ?string $objective = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
-    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list'])]
+    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
     private ?string $instruction = null;
 
     #[ORM\Column(length: 20)]
+    #[NotBlank(groups:['activity:create', 'activity:update'])]
     #[Regex(
         pattern: '/^(?:\d+|\d\[\d\+\d\])$/',
-        message: 'La durée doit être un nombre ou respecter le format 2[2+1].'
+        message: 'La durée doit être un nombre ou respecter le format 2[2+1].',
+        groups:['activity:create', 'activity:update']
     )]
-    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list'])]
+    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
     private ?string $duration = '';
 
     /**
      * @var Collection<int, Exercise>
      */
     #[ORM\ManyToMany(targetEntity: Exercise::class, inversedBy: 'activities')]
-    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list'])]
+    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
     private Collection $exercises;
 
     #[ORM\Column(nullable: true)]
@@ -72,15 +78,23 @@ class Activity
     private Collection $blocks;
 
     #[ORM\Column(options:['default' => false])]
-    #[Groups(['activity:detail', 'activity:list', 'session:detail'])]
+    #[Groups(['activity:detail', 'activity:list', 'session:detail', 'block:list'])]
     private ?bool $hydration = false;
 
     #[ORM\Column(nullable: true)]
     private ?array $exerciseOrder = null;
 
     #[ORM\Column(options: ['default' => false])]
-    #[Groups(['activity:detail', 'activity:list', 'session:detail'])]
+    #[Groups(['activity:detail', 'activity:list', 'session:detail', 'block:list'])]
     private ?bool $separatorAfter = false;
+
+    #[ORM\Column(enumType: Visibility::class)]
+    #[Groups(['activity:detail', 'activity:list', 'session:detail', 'block:list'])]
+    private ?Visibility $visibility = Visibility::PRIVATE;
+
+    #[ORM\ManyToOne(inversedBy: 'activities')]
+    #[ORM\JoinColumn(nullable: false)]
+    private ?User $user = null;
 
 
     #[ORM\PrePersist]
@@ -177,7 +191,7 @@ class Activity
         return $this->duration;
     }
 
-    public function setDuration(string $duration): static
+    public function setDuration(?string $duration): static
     {
         $this->duration = $duration;
 
@@ -190,6 +204,13 @@ class Activity
     public function getExercises(): Collection
     {
         return $this->exercises;
+    }
+
+    #[Groups(['session:detail', 'block:detail', 'activity:detail'])]
+    #[SerializedName('exercises')]
+    public function getSerializedExercises(): array
+    {
+        return $this->exercises->getValues();
     }
 
     public function getOrderedExercises(): array
@@ -218,6 +239,13 @@ class Activity
         $this->exercises->removeElement($exercise);
 
         return $this;
+    }
+
+    public function removeAllExercises(): void
+    {
+        foreach ($this->getExercises()->toArray() as $exercise) {
+            $this->removeExercise($exercise);
+        }
     }
 
     public function getDateArchived(): ?\DateTime
@@ -311,6 +339,11 @@ class Activity
         return $this;
     }
 
+    public function getOrganization(): ?Organization
+    {
+        return $this->getUser()->getOrganization();
+    }
+
     public function canBeArchived()
     {
         return $this->blocks->isEmpty() && $this->dateArchived === null;
@@ -338,6 +371,7 @@ class Activity
             'instruction' => $this->getInstruction(),
             'duration' => $this->getDuration(),
             'hydration' => $this->isHydration(),
+            'visibility' => $this->getVisibility()->value,
             'separatorAfter' => $this->isSeparatorAfter(),
             'exercises' => []
         ];
@@ -351,6 +385,30 @@ class Activity
     public function setSeparatorAfter(bool $separatorAfter): static
     {
         $this->separatorAfter = $separatorAfter;
+
+        return $this;
+    }
+
+    public function getVisibility(): Visibility
+    {
+        return $this->visibility;
+    }
+
+    public function setVisibility(Visibility $visibility): static
+    {
+        $this->visibility = $visibility;
+
+        return $this;
+    }
+
+    public function getUser(): ?User
+    {
+        return $this->user;
+    }
+
+    public function setUser(?User $user): static
+    {
+        $this->user = $user;
 
         return $this;
     }

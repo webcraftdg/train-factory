@@ -10,8 +10,10 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route('/bo', name:'bo_')]
+#[Route('/bo', name:'bo_register_')]
+#[IsGranted(User::ROLE_SUPER_ADMIN)]
 class RegistrationController extends AbstractController
 {
     #[Route('/mon-compte', name: 'account')]

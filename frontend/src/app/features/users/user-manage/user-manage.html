@@ -1,0 +1,539 @@
+<div class="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:py-10">
+
+    <!-- En-tête -->
+    <div class="mb-6 rounded-2xl bg-slate-900 p-5 text-white sm:p-8">
+        <h1 class="text-xl font-bold sm:text-2xl">
+            @if (mode === UserFormMode.CREATE) {
+                Créer un utilisateur
+            } @else {
+                Modifier un utilisateur
+            }
+        </h1>
+
+        <p class="mt-2 text-sm text-slate-300">
+            Renseignez les informations de l'utilisateur.
+        </p>
+    </div>
+
+    <!-- Chargement -->
+    @if (loading()) {
+        <div class="rounded-xl border border-slate-200 bg-white p-8 text-center">
+            <div class="mx-auto h-8 w-8 animate-spin rounded-full
+                        border-4 border-slate-200 border-t-slate-900">
+            </div>
+            <p class="mt-3 text-sm text-slate-500">
+                Chargement...
+            </p>
+        </div>
+    }
+
+    <!-- Erreur -->
+    @if (error()) {
+        <div role="alert"
+             class="mb-5 rounded-xl border border-red-200
+                    bg-red-50 p-4 text-sm text-red-700">
+            {{ error() }}
+        </div>
+    }
+
+    <!-- Confirmation -->
+    @if (success()) {
+        <div role="status"
+             class="mb-5 rounded-xl border border-green-200
+                    bg-green-50 p-4 text-sm text-green-700">
+            L'utilisateur a été enregistré avec succès.
+        </div>
+    }
+
+    @if (form && !loading()) {
+        <form [formGroup]="form"
+              (ngSubmit)="onSubmit()"
+              class="space-y-6">
+
+            <!-- Informations personnelles -->
+            <section class="rounded-2xl border border-slate-200
+                            bg-white p-5 shadow-sm sm:p-6">
+
+                <h2 class="text-lg font-semibold text-slate-900">
+                    Informations personnelles
+                </h2>
+
+                <div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
+
+                    <!-- Prénom -->
+                    <div class="min-w-0">
+                        <label for="firstname"
+                               class="mb-2 block text-sm font-medium text-slate-700">
+                            Prénom
+                        </label>
+
+                        <input id="firstname"
+                               type="text"
+                               formControlName="firstname"
+                               autocomplete="given-name"
+                               class="min-h-12 w-full rounded-lg border
+                                      border-slate-300 px-3 py-2 text-base
+                                      focus:border-slate-900 focus:outline-none">
+
+                        @if (form.get('firstname')?.touched
+                            && form.get('firstname')?.hasError('required')) {
+                            <p class="mt-1 text-sm text-red-600">
+                                Le prénom est obligatoire.
+                            </p>
+                        }
+                    </div>
+
+                    <!-- Nom -->
+                    <div class="min-w-0">
+                        <label for="lastname"
+                               class="mb-2 block text-sm font-medium text-slate-700">
+                            Nom
+                        </label>
+
+                        <input id="lastname"
+                               type="text"
+                               formControlName="lastname"
+                               autocomplete="family-name"
+                               class="min-h-12 w-full rounded-lg border
+                                      border-slate-300 px-3 py-2 text-base
+                                      focus:border-slate-900 focus:outline-none">
+
+                        @if (form.get('lastname')?.touched
+                            && form.get('lastname')?.hasError('required')) {
+                            <p class="mt-1 text-sm text-red-600">
+                                Le nom est obligatoire.
+                            </p>
+                        }
+                    </div>
+
+                    <!-- Email -->
+                    <div class="min-w-0 sm:col-span-2">
+                        <label for="email"
+                               class="mb-2 block text-sm font-medium text-slate-700">
+                            Adresse e-mail
+                        </label>
+
+                        <input id="email"
+                               type="email"
+                               formControlName="email"
+                               autocomplete="email"
+                               class="min-h-12 w-full rounded-lg border
+                                      border-slate-300 px-3 py-2 text-base
+                                      focus:border-slate-900 focus:outline-none
+                                      disabled:bg-slate-100
+                                      disabled:text-slate-500">
+
+                        @if (mode === UserFormMode.EDIT) {
+                            <p class="mt-2 text-xs text-slate-500">
+                                L'adresse e-mail ne peut pas être modifiée.
+                            </p>
+                        }
+
+                        @if (form.get('email')?.touched) {
+                            @if (form.get('email')?.hasError('required')) {
+                                <p class="mt-1 text-sm text-red-600">
+                                    L'adresse e-mail est obligatoire.
+                                </p>
+                            }
+
+                            @if (form.get('email')?.hasError('email')) {
+                                <p class="mt-1 text-sm text-red-600">
+                                    L'adresse e-mail est invalide.
+                                </p>
+                            }
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <!-- Administration -->
+            @if (form.get('role')?.enabled || form.get('active')?.enabled) {
+                <section class="rounded-2xl border border-slate-200
+                                bg-white p-5 shadow-sm sm:p-6">
+
+                    <h2 class="text-lg font-semibold text-slate-900">
+                        Administration
+                    </h2>
+
+                    <div class="mt-5 space-y-5">
+
+                        <!-- Rôle -->
+                        @if (form.get('role')?.enabled) {
+                            <div>
+                                <label for="role"
+                                       class="mb-2 block text-sm font-medium text-slate-700">
+                                    Rôle
+                                </label>
+
+                                <select id="role"
+                                        formControlName="role"
+                                        class="min-h-12 w-full rounded-lg border
+                                               border-slate-300 bg-white px-3
+                                               py-2 text-base focus:border-slate-900
+                                               focus:outline-none">
+
+                                    <option [ngValue]="null" disabled>
+                                        Sélectionner un rôle
+                                    </option>
+
+                                    @if (permissions.isSuperAdmin()) {
+                                        <option [value]="Role.ADMIN">
+                                            Administrateur
+                                        </option>
+                                    }
+
+                                    <option [value]="Role.CREATOR">
+                                        Créateur
+                                    </option>
+
+                                    <option [value]="Role.COACH">
+                                        Moniteur
+                                    </option>
+
+                                    <option [value]="Role.TRAINEE">
+                                        Pratiquant
+                                    </option>
+                                </select>
+
+                                @if (form.get('role')?.touched
+                                    && form.get('role')?.hasError('required')) {
+                                    <p class="mt-1 text-sm text-red-600">
+                                        Le rôle est obligatoire.
+                                    </p>
+                                }
+                            </div>
+                        }
+
+                        <!-- Activation -->
+                        @if (form.get('active')?.enabled) {
+                            <label class="flex min-h-14 cursor-pointer
+                                          items-center justify-between gap-4
+                                          rounded-xl border border-slate-200 p-4">
+
+                                <div>
+                                    <span class="block text-sm font-semibold
+                                                 text-slate-900">
+                                        Compte actif
+                                    </span>
+
+                                    <span class="mt-1 block text-xs text-slate-500">
+                                        Autoriser l'utilisateur à se connecter.
+                                    </span>
+                                </div>
+
+                                <input type="checkbox"
+                                       formControlName="active"
+                                       class="h-5 w-5 shrink-0 accent-slate-900">
+                            </label>
+                        }
+                    </div>
+                </section>
+            }
+
+            <!-- Organisation -->
+            <section class="rounded-2xl border border-slate-200
+                            bg-white p-5 shadow-sm sm:p-6">
+
+                <h2 class="text-lg font-semibold text-slate-900">
+                    Organisation
+                </h2>
+
+                @if (permissions.isSuperAdmin()) {
+
+                    <p class="mt-2 text-sm text-slate-500">
+                        Sélectionnez une organisation existante
+                        ou créez-en une nouvelle.
+                    </p>
+
+                    <!-- Recherche -->
+                    <div class="mt-5">
+                        <label for="organizationSearch"
+                               class="mb-2 block text-sm font-medium text-slate-700">
+                            Rechercher une organisation
+                        </label>
+
+                        <div class="relative">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 class="pointer-events-none absolute left-3 top-4
+                                        h-5 w-5 text-slate-400"
+                                 fill="none"
+                                 viewBox="0 0 24 24"
+                                 stroke="currentColor"
+                                 stroke-width="2">
+                                <circle cx="11" cy="11" r="8"/>
+                                <path d="m21 21-4.35-4.35"/>
+                            </svg>
+
+                            <input id="organizationSearch"
+                                   type="search"
+                                   [formControl]="organizationSearch"
+                                   autocomplete="off"
+                                   placeholder="Nom de l'organisation..."
+                                   class="min-h-12 w-full rounded-xl border
+                                          border-slate-300 py-3 pl-10 pr-4
+                                          text-base focus:border-slate-900
+                                          focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Chargement des organisations -->
+                    @if (organizationLoading()) {
+                        <div class="mt-3 flex items-center gap-3 p-3">
+                            <div class="h-5 w-5 animate-spin rounded-full
+                                        border-2 border-slate-200
+                                        border-t-slate-900">
+                            </div>
+
+                            <span class="text-sm text-slate-500">
+                                Recherche en cours...
+                            </span>
+                        </div>
+                    }
+
+                    <!-- Résultats de recherche -->
+                    @if (!organizationLoading()
+                        && organizationSearch.value.trim().length >= 2) {
+
+                        <div class="mt-2 max-h-64 overflow-y-auto
+                                    rounded-xl border border-slate-200">
+
+                            @for (organization of organizations();
+                                  track organization.id) {
+
+                                <button type="button"
+                                        (click)="selectOrganization(organization)"
+                                        class="flex min-h-14 w-full items-center
+                                               gap-3 border-b border-slate-100
+                                               px-4 py-3 text-left
+                                               hover:bg-slate-50
+                                               active:bg-slate-100">
+
+                                    <div class="flex h-9 w-9 shrink-0 items-center
+                                                justify-center rounded-lg
+                                                bg-slate-100 text-slate-600">
+
+                                        <svg xmlns="http://www.w3.org/2000/svg"
+                                             class="h-5 w-5"
+                                             fill="none"
+                                             viewBox="0 0 24 24"
+                                             stroke="currentColor"
+                                             stroke-width="1.5">
+                                            <rect x="4" y="3" width="16"
+                                                  height="18" rx="2"/>
+                                            <path d="M9 7h1m4 0h1M9 11h1m4 0h1
+                                                     M9 15h1m4 0h1M10 21v-3h4v3"/>
+                                        </svg>
+                                    </div>
+
+                                    <span class="min-w-0 flex-1 break-words
+                                                 text-sm font-medium text-slate-800">
+                                        {{ organization.name }}
+                                    </span>
+
+                                    <span class="shrink-0 text-slate-400">
+                                        ›
+                                    </span>
+                                </button>
+
+                            } @empty {
+                                <p class="px-4 py-3 text-sm text-slate-500">
+                                    Aucune organisation trouvée.
+                                </p>
+                            }
+
+                            <!-- Nouvelle organisation -->
+                            <button type="button"
+                                    (click)="selectNewOrganization()"
+                                    class="flex min-h-14 w-full items-center
+                                           gap-3 bg-slate-50 px-4 py-3 text-left
+                                           text-slate-800 hover:bg-slate-100
+                                           active:bg-slate-200">
+
+                                <span class="flex h-9 w-9 shrink-0 items-center
+                                             justify-center rounded-lg
+                                             bg-slate-200 text-xl">
+                                    +
+                                </span>
+
+                                <span class="min-w-0 break-words text-sm font-semibold">
+                                    Créer « {{ organizationSearch.value.trim() }} »
+                                </span>
+                            </button>
+                        </div>
+                    }
+
+                    <!-- Organisation existante sélectionnée -->
+                    @if (selectedOrganization(); as organization) {
+                        <div class="mt-4 rounded-xl border border-slate-300
+                                    bg-slate-50 p-4">
+
+                            <p class="text-xs font-medium text-slate-500">
+                                Organisation sélectionnée
+                            </p>
+
+                            <p class="mt-1 break-words font-semibold text-slate-900">
+                                {{ organization.name }}
+                            </p>
+                        </div>
+                    }
+
+                    <!-- Nouvelle organisation sélectionnée -->
+                    @if (form.get('plainOrganization')?.value) {
+                        <div class="mt-4 rounded-xl border border-slate-300
+                                    bg-slate-50 p-4">
+
+                            <p class="text-xs font-medium text-slate-500">
+                                Nouvelle organisation
+                            </p>
+
+                            <p class="mt-1 break-words font-semibold text-slate-900">
+                                {{ form.get('plainOrganization')?.value }}
+                            </p>
+
+                            <p class="mt-2 text-xs text-slate-500">
+                                Cette organisation sera créée lors de
+                                l'enregistrement de l'utilisateur.
+                            </p>
+                        </div>
+                    }
+
+                } @else if (mode === UserFormMode.EDIT) {
+
+                    <!-- Organisation non modifiable -->
+                    <div class="mt-4 rounded-xl bg-slate-100 p-4">
+                        <p class="break-words font-medium text-slate-700">
+                            {{ user()?.organization?.name ?? 'Aucune organisation' }}
+                        </p>
+                    </div>
+
+                    <p class="mt-2 text-xs text-slate-500">
+                        L'organisation ne peut pas être modifiée depuis ce formulaire.
+                    </p>
+
+                } @else {
+
+                    <!-- Création par un administrateur -->
+                    <div class="mt-4 rounded-xl bg-slate-100 p-4">
+                        <p class="text-sm text-slate-700">
+                            L'utilisateur sera automatiquement rattaché
+                            à votre organisation.
+                        </p>
+                    </div>
+                }
+            </section>
+
+            <!-- Mot de passe -->
+            <section class="rounded-2xl border border-slate-200
+                            bg-white p-5 shadow-sm sm:p-6">
+
+                <h2 class="text-lg font-semibold text-slate-900">
+                    Mot de passe
+                </h2>
+
+                @if (mode === UserFormMode.EDIT) {
+                    <p class="mt-2 text-sm text-slate-500">
+                        Laissez ces champs vides pour conserver
+                        le mot de passe actuel.
+                    </p>
+                }
+
+                <div formGroupName="plainPassword"
+                     class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
+
+                    <div class="min-w-0">
+                        <label for="password"
+                               class="mb-2 block text-sm font-medium text-slate-700">
+                            Mot de passe
+                        </label>
+
+                        <input id="password"
+                               type="password"
+                               formControlName="first"
+                               autocomplete="new-password"
+                               class="min-h-12 w-full rounded-lg border
+                                      border-slate-300 px-3 py-2 text-base
+                                      focus:border-slate-900 focus:outline-none">
+
+                        @if (form.get('plainPassword.first')?.touched) {
+
+                            @if (form.get('plainPassword.first')?.hasError('required')) {
+                                <p class="mt-1 text-sm text-red-600">
+                                    Le mot de passe est obligatoire.
+                                </p>
+                            }
+
+                            @if (form.get('plainPassword.first')?.hasError('minlength')) {
+                                <p class="mt-1 text-sm text-red-600">
+                                    Minimum 8 caractères.
+                                </p>
+                            }
+                        }
+                    </div>
+
+                    <div class="min-w-0">
+                        <label for="passwordConfirmation"
+                               class="mb-2 block text-sm font-medium text-slate-700">
+                            Confirmation
+                        </label>
+
+                        <input id="passwordConfirmation"
+                               type="password"
+                               formControlName="second"
+                               autocomplete="new-password"
+                               class="min-h-12 w-full rounded-lg border
+                                      border-slate-300 px-3 py-2 text-base
+                                      focus:border-slate-900 focus:outline-none">
+
+                        @if (form.get('plainPassword.second')?.touched
+                            && form.get('plainPassword.second')?.hasError('required')) {
+                            <p class="mt-1 text-sm text-red-600">
+                                La confirmation est obligatoire.
+                            </p>
+                        }
+
+                        @if (form.get('plainPassword.second')?.touched
+                            && form.get('plainPassword')?.hasError('passwordMismatch')) {
+                            <p class="mt-1 text-sm text-red-600">
+                                Les mots de passe ne correspondent pas.
+                            </p>
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <!-- Actions -->
+            <div class="flex flex-col-reverse gap-3 sm:flex-row
+                        sm:items-center sm:justify-end">
+
+                <a [routerLink]="permissions.hasRole(Role.ADMIN)
+                                    ? '/utilisateurs' : '/profil'"
+                   class="flex min-h-12 w-full items-center justify-center
+                          rounded-xl border border-slate-300 bg-white
+                          px-6 py-3 text-sm font-semibold text-slate-700
+                          hover:bg-slate-50 sm:w-auto">
+                    Retour
+                </a>
+
+                <button type="submit"
+                        [disabled]="saving()"
+                        class="flex min-h-12 w-full items-center justify-center
+                               gap-3 rounded-xl bg-slate-900 px-6 py-3
+                               text-sm font-semibold text-white
+                               hover:bg-slate-800 disabled:cursor-not-allowed
+                               disabled:opacity-50 sm:w-auto">
+
+                    @if (saving()) {
+                        <span class="h-5 w-5 animate-spin rounded-full
+                                     border-2 border-white/30 border-t-white">
+                        </span>
+                        Enregistrement...
+                    } @else if (mode === UserFormMode.CREATE) {
+                        Créer l'utilisateur
+                    } @else {
+                        Enregistrer les modifications
+                    }
+                </button>
+            </div>
+        </form>
+    }
+</div>

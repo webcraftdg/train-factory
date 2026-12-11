@@ -1,0 +1,44 @@
+<tr
+class="block p-4 transition-colors
+            hover:bg-slate-50
+            md:table-row md:p-0">
+
+    <td class="block font-semibold text-slate-900
+                md:table-cell md:px-5 md:py-4">
+        {{ user.email }}
+    </td>
+    <td class="block font-semibold text-slate-900
+                md:table-cell md:px-5 md:py-4">
+        {{ user.lastname }}
+    </td>
+    <td class="block font-semibold text-slate-900
+                md:table-cell md:px-5 md:py-4">
+        {{ user.firstname }}
+    </td>
+    <td class="flex items-center justify-between gap-3 py-2
+               md:table-cell md:px-5 md:py-4
+               font-semibold text-slate-900">
+        <span class="text-sm text-slate-500 md:hidden">Active</span>
+        <span class="inline-flex rounded-full px-3 py-1
+                    text-xs font-semibold
+            {{ user.state.badgeClass }}"> {{ user.state.label }}</span>
+    </td>
+
+    <td class="mt-3 block md:mt-0 md:table-cell
+                md:px-5 md:py-4 md:text-right">
+
+        <a href="{{ path('bo_user_edit', {id: user.id}) }}"
+        aria-label="&Eacute;diter {{ user.email }}"
+        title="&Eacute;diter {{ user.email }}"
+        data-turbo-prefetch="false"
+        class="inline-flex min-h-10 items-center gap-2
+                rounded-lg px-3 py-2 font-medium
+                text-blue-600 hover:bg-blue-50">
+            <span data-controller="svg"
+                data-svg-name-value="edit"
+                class="inline-flex  items-center justify-center"
+                aria-hidden="true">
+            </span>
+        </a>
+    </td>
+</tr>

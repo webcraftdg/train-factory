@@ -11,8 +11,10 @@ import {
 import {
   Block,
   Activity,
-  Exercise
+  Exercise,
+  Session
 } from '../models/session';
+import { Visibility } from '../../../core/models/visibility';
 
 const durationPattern = /^(?:\d+|\[\d+\+\d+\]|\d+\[\d+\+\d+\])$/;
 
@@ -28,18 +30,34 @@ export function createExerciseForm(
   fb: FormBuilder,
   exercise?: Exercise
 ): FormGroup {
+  const disabled = exercise?.canEdit === false;
   return fb.group({
     id: fb.control<number | null>(exercise?.id ?? null),
 
-    name: fb.nonNullable.control(exercise?.name ?? '', [
+    name: fb.nonNullable.control(
+      {
+        value: exercise?.name ?? '',
+        disabled : disabled
+      },
+      [
       Validators.required,
       Validators.pattern(/\S/)
     ]),
-
-    description: fb.nonNullable.control(exercise?.description ?? '', [
+    visibility: fb.nonNullable.control(
+            {value : exercise?.visibility ?? Visibility.PRIVATE,
+              disabled: disabled
+            },
+            [Validators.required]
+        ),
+    description: fb.nonNullable.control(
+      {
+        value: exercise?.description ?? '',
+        disabled : disabled
+      }, [
       Validators.required,
       Validators.pattern(/\S/)
-    ])
+    ]),
+    canEdit: fb.nonNullable.control(exercise?.canEdit ?? true),
   });
 }
 
@@ -63,7 +81,10 @@ export function createActivityForm(
       Validators.required,
       Validators.pattern(/\S/)
     ]),
-
+    visibility: fb.nonNullable.control(
+            activity?.visibility ?? Visibility.PRIVATE,
+            [Validators.required]
+        ),
     duration: fb.nonNullable.control(activity?.duration ?? '', [
       Validators.required,
       Validators.pattern(durationPattern)
@@ -74,7 +95,8 @@ export function createActivityForm(
       (activity?.exercises ?? []).map(exercise =>
         createExerciseForm(fb, exercise)
       )
-    )
+    ),
+    canEdit: fb.nonNullable.control(activity?.canEdit ?? true),
   });
 }
 
@@ -95,12 +117,54 @@ export function createBlockForm(
     objective: fb.nonNullable.control(block?.objective ?? ''),
 
     instruction: fb.nonNullable.control(block?.instruction ?? ''),
-
+    visibility: fb.nonNullable.control(
+            block?.visibility ?? Visibility.PRIVATE,
+            [Validators.required]
+        ),
     activities: fb.array<FormGroup>(
       (block?.activities ?? []).map(activity =>
         createActivityForm(fb, activity)
       ),
       [atLeastOneActivity]
-    )
+    ),
+    canEdit: fb.nonNullable.control(block?.canEdit ?? true),
+
   });
+}
+
+
+export function createSessionForm(
+    fb: FormBuilder,
+    session?: Session
+) {
+    return fb.group({
+        id: fb.control<number | null>(session?.id ?? null),
+
+        name: fb.nonNullable.control(session?.name ?? '', [
+            Validators.required,
+            Validators.pattern(/\S/)
+        ]),
+
+        description: fb.nonNullable.control(session?.description ?? '', [
+            Validators.required,
+            Validators.pattern(/\S/)
+        ]),
+
+        target: fb.nonNullable.control(session?.target ?? '', [
+            Validators.required,
+            Validators.pattern(/\S/)
+        ]),
+
+        visibility: fb.nonNullable.control(
+            session?.visibility ?? Visibility.PRIVATE,
+            [Validators.required]
+        ),
+
+        blocks: fb.array<FormGroup>(
+            (session?.blocks ?? []).map(block =>
+                createBlockForm(fb, block)
+            )
+        ),
+        canEdit: fb.nonNullable.control(session?.canEdit ?? true),
+    });
 }
