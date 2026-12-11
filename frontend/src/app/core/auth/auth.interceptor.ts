@@ -23,7 +23,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   }
 
   // Ne pas intercepter le login ni le renouvellement
-  if (req.url === Api.AUTHENTICATION || req.url === Api.REFRESH_TOKEN) {
+  if (req.url === Api.AUTHENTICATION
+    || req.url === Api.REFRESH_TOKEN
+    || req.url === Api.LOGOUT) {
     return next(req);
   }
 
@@ -64,7 +66,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           return next(retryRequest);
         }),
         catchError(refreshError => {
-          auth.logout();
+          auth.clearAuthentication();
           void router.navigateByUrl('/login');
           return throwError(() => refreshError);
         })
