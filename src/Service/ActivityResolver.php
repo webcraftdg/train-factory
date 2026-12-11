@@ -115,6 +115,7 @@ final class ActivityResolver
                     data: $exercies,
                     entity: $activity,
                     activityIndex: $index,
+                    clone: $clone,
                     syncRelations:$syncRelations
                 );
                 if ($errorResolver->isValid() === false) {

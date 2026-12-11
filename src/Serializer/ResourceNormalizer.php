@@ -58,7 +58,7 @@ final class ResourceNormalizer implements NormalizerInterface
     public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|ArrayObject|null
     {
         $normalizeData = $this->nomalizer->normalize($data, $format, $context);
-        $normalizeData['cabEdit'] = $this->authorizationChecker->isGranted(ResourceVoter::EDIT, $data);
+        $normalizeData['canEdit'] = $this->authorizationChecker->isGranted(ResourceVoter::EDIT, $data);
         return $normalizeData;
     }
 }

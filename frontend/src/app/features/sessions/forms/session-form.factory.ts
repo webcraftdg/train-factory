@@ -30,18 +30,30 @@ export function createExerciseForm(
   fb: FormBuilder,
   exercise?: Exercise
 ): FormGroup {
+  const disabled = exercise?.canEdit === false;
   return fb.group({
     id: fb.control<number | null>(exercise?.id ?? null),
 
-    name: fb.nonNullable.control(exercise?.name ?? '', [
+    name: fb.nonNullable.control(
+      {
+        value: exercise?.name ?? '',
+        disabled : disabled
+      },
+      [
       Validators.required,
       Validators.pattern(/\S/)
     ]),
     visibility: fb.nonNullable.control(
-            exercise?.visibility ?? Visibility.PRIVATE,
+            {value : exercise?.visibility ?? Visibility.PRIVATE,
+              disabled: disabled
+            },
             [Validators.required]
         ),
-    description: fb.nonNullable.control(exercise?.description ?? '', [
+    description: fb.nonNullable.control(
+      {
+        value: exercise?.description ?? '',
+        disabled : disabled
+      }, [
       Validators.required,
       Validators.pattern(/\S/)
     ]),

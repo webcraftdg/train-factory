@@ -23,16 +23,17 @@ final class ExerciseResolver
     }
 
     /**
-     * resolve
+     * Resolve
      *
      * @param  array                $data
      * @param  \App\Entity\Activity $entity
      * @param  int                  $activityIndex
+     * @param  bool                 $clone
      * @param  bool                 $syncRelations
      *
      * @return ErrorResolver
      */
-    public function resolve(array $data, Activity $entity, int $activityIndex = 0, bool $syncRelations = false): ErrorResolver
+    public function resolve(array $data, Activity $entity, int $activityIndex = 0, bool $clone = false, bool $syncRelations = false): ErrorResolver
     {
         $errors = [];
         if ($syncRelations === true) {
@@ -60,6 +61,10 @@ final class ExerciseResolver
                     ];
                     continue;
                 }
+                if($clone === true) {
+                    $entity->addExercise($exercise);
+                    continue;
+                }
                 //Check VIEW
                 $accessErrors = $this->resourceAccessValidator->validate(
                     entity: $exercise,
@@ -78,7 +83,6 @@ final class ExerciseResolver
                     $entity->addExercise($exercise);
                     continue;
                 }
-
 
             }
             /** @var Exercise $exercise */

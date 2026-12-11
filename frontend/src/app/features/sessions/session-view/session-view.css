@@ -187,3 +187,14 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+.activity-completed {
+    background-color: #f0fdf4;
+}
+
+.activity-completed .exercise {
+    background-color: #f0fdf4;
+}
+
+.activity-completed .duration-cell {
+    color: #15803d;
+}
