@@ -1,6 +1,14 @@
 CHANGELOG
 =========
 
+Release v2.0.0 11/12/2026 <davidg@webcraftdg.fr>
+------------------------------------------------
+
+* Update Db
+* Add multi tenant
+* Add Organization
+* Add create user
+
 Release v1.3.0 26/11/2026 <davidg@webcraftdg.fr>
 ------------------------------------------------
 
