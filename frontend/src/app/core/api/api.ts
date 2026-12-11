@@ -2,6 +2,7 @@ import { environment } from '../../../environments/environment';
 
 export const Api = {
   AUTHENTICATION : environment.apiBaseUrl + '/login',
+  LOGOUT : environment.apiBaseUrl + '/logout',
   REFRESH_TOKEN : environment.apiBaseUrl + '/refresh-token',
   STATS : environment.apiBaseUrl + '/stats',
   SESSIONS : environment.apiBaseUrl + '/sessions',

@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive} from '@angular/router';
 import { Auth } from '../../../core/auth/auth';
 import { Permissions } from '../../../core/auth/permissions';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-header',
@@ -14,13 +15,20 @@ export class Header {
   readonly auth = inject(Auth);
   private readonly router = inject(Router);
   private readonly permission = inject(Permissions);
+  readonly logoUrl = environment.assetsBaseUrl + 'images/logo.svg';
 
   readonly mobileMenuOpen = signal(false);
 
   logout(): void {
-    this.mobileMenuOpen.set(false);
-    this.auth.logout();
-    this.router.navigateByUrl('/login');
+      this.auth.logout().subscribe({
+          next: () => {
+              this.mobileMenuOpen.set(false);
+              void this.router.navigateByUrl('/login');
+          },
+          error: () => {
+              alert('La déconnexion a échoué. Veuillez réessayer.');
+          }
+      });
   }
 
   canManageUsers() : boolean {
