@@ -1,6 +1,11 @@
 CHANGELOG
 =========
 
+Release v2.1.0 11/12/2026 <davidg@webcraftdg.fr>
+------------------------------------------------
+
+* Add Android capacitor
+
 Release v2.0.0 11/12/2026 <davidg@webcraftdg.fr>
 ------------------------------------------------
 
