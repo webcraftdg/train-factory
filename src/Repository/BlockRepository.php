@@ -3,6 +3,8 @@
 namespace App\Repository;
 
 use App\Entity\Block;
+use App\Entity\User;
+use App\Service\ParamsQueryResolver;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -10,32 +12,36 @@ use Doctrine\Persistence\ManagerRegistry;
 /**
  * @extends ServiceEntityRepository<Block>
  */
-class BlockRepository extends ServiceEntityRepository
+class BlockRepository extends OrganizationResourceRepository
 {
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(
+        ManagerRegistry $registry,
+        private ParamsQueryResolver $paramsQueryResolver)
     {
         parent::__construct($registry, Block::class);
     }
 
     /**
-     * create query build with condition and orderby
+     * create query builder
      *
+     * @param  User                       $user
      * @param  array                      $params
      * @param  array                      $orderBy
      *
      * @return \Doctrine\ORM\QueryBuilder
      */
-    public function createQueryFindWithConditions(array $params = [], array $orderBy = ['b.name' => 'ASC']) : QueryBuilder
+    public function createQueryFindWithConditions(User $user, array $params = [], array $orderBy = ['b.name' => 'ASC']) : QueryBuilder
     {
         $querybuilder = $this->prepareQueryBuilder();
-        foreach($params as $field => $value) {
-            $conditionalAttribute = ':'.$field;
-            $querybuilder->andWhere($field.'='.$conditionalAttribute)
-            ->setParameter($field, $value);
-        }
+        $querybuilder = $this->paramsQueryResolver->resolve($querybuilder, 'b', $params);
         foreach($orderBy as $field => $order) {
             $querybuilder->addOrderBy($field, $order);
         }
+        $querybuilder = $this->applyVisibility(
+            queryBuilder: $querybuilder,
+            user:$user,
+            alias:'b'
+        );
         return $querybuilder;
     }
 

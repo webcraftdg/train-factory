@@ -1,7 +1,9 @@
 import { Injectable, inject, computed } from '@angular/core';
 import { Auth } from './auth';
+import { Visibility } from '../models/visibility';
 
 export enum Role {
+    SUPER_ADMIN = 'ROLE_SUPER_ADMIN',
     ADMIN = 'ROLE_ADMIN',
     CREATOR = 'ROLE_CREATOR',
     COACH = 'ROLE_COACH',
@@ -16,6 +18,9 @@ export class Permissions {
     private readonly auth = inject(Auth);
 
     private readonly hierarchy: Record<Role, Role[]> = {
+       [Role.SUPER_ADMIN]: [
+            Role.ADMIN
+        ],
         [Role.ADMIN]: [
             Role.CREATOR,
             Role.COACH,
@@ -75,5 +80,25 @@ export class Permissions {
 
     canExportSession(): boolean {
         return this.hasRole(Role.COACH);
+    }
+    canManageUsers() : boolean {
+      return this.hasRole(Role.ADMIN);
+    }
+    isSuperAdmin(): boolean {
+      return this.hasRole(Role.SUPER_ADMIN);
+    }
+    isAdmin(): boolean {
+      return this.hasRole(Role.ADMIN);
+    }
+    getAvailableVisibilities() : Visibility[]
+    {
+      const visibilities: Visibility[] = [
+          Visibility.PRIVATE,
+          Visibility.ORGANIZATION
+      ];
+      if (this.isSuperAdmin() === true) {
+        visibilities.push(Visibility.GLOBAL);
+      }
+      return visibilities;
     }
 }

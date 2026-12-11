@@ -3,7 +3,11 @@
 namespace App\Form\Api;
 
 use App\Entity\Exercise;
+use App\Entity\User;
+use App\Enum\Visibility;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -12,8 +16,12 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class ApiExerciseType extends AbstractType
 {
+    public function __construct(private Security $security)
+    {}
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $isSuperAdmin = $this->security->isGranted(User::ROLE_SUPER_ADMIN);
         $builder
             ->add('id', IntegerType::class, [
                 'required' => false,
@@ -23,6 +31,12 @@ class ApiExerciseType extends AbstractType
             ])
             ->add('description', TextareaType::class, [
                 'required' => false,
+            ]);
+           $builder->add('visibility', EnumType::class, [
+                'class' => Visibility::class,
+                'multiple' => false,
+                'expanded' => false,
+                'choices' => $isSuperAdmin  ? Visibility::cases() : [Visibility::PRIVATE, Visibility::ORGANIZATION],
             ]);
     }
 

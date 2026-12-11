@@ -1,14 +1,12 @@
 
-import { Component, inject, signal} from '@angular/core';
+import { ChangeDetectorRef, Component, inject, signal} from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import {
   FormArray,
   FormBuilder,
   FormGroup,
   ReactiveFormsModule,
-  Validators,
-  AbstractControl,
-  ValidationErrors
+  FormControl
 } from '@angular/forms';
 
 import {
@@ -19,26 +17,27 @@ import {
 import { BlockComponent } from '../components/block/block';
 import { SessionsService } from '../../../core/api/sessions';
 import { HttpErrorResponse } from '@angular/common/http';
-import { createBlockForm } from '../forms/session-form.factory';
+import { createBlockForm,  createSessionForm } from '../forms/session-form.factory';
 import { ExerciseService } from '../../../core/api/exercises';
-
-function atLeastOneActivity(control: AbstractControl): ValidationErrors | null
-{
-  return control.value.length > 0
-    ? null
-    : { required: true };
-}
+import { Permissions } from '../../../core/auth/permissions';
+import { Visibility } from '../../../core/models/visibility';
+import { VisibilitySelector } from '../../../shared/components/visibility-selector/visibility-selector';
 
 @Component({
   selector: 'app-session-editor',
   standalone: true,
-  imports: [ReactiveFormsModule, BlockComponent],
+  imports: [ReactiveFormsModule, BlockComponent, VisibilitySelector],
   templateUrl: './session-editor.html',
   styleUrl: './session-editor.css'
 })
 export class SessionEditor {
   private readonly fb = inject(FormBuilder);
+  public form: FormGroup = createSessionForm(this.fb);
   private readonly router = inject(Router);
+  private readonly permissions = inject(Permissions);
+  private readonly cdr = inject(ChangeDetectorRef);
+  readonly Visibility = Visibility;
+  readonly availableVisibilities = this.permissions.getAvailableVisibilities();
 
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
@@ -71,67 +70,25 @@ export class SessionEditor {
     });
   }
 
-  readonly form = this.fb.group({
-    id: this.fb.control<number | null>(null),
-    name: this.fb.nonNullable.control('', [
-      Validators.required,
-      Validators.pattern(/\S/)
-    ]),
-    description: this.fb.nonNullable.control('', [
-      Validators.required,
-      Validators.pattern(/\S/)
-    ]),
-    target: this.fb.nonNullable.control('', [
-      Validators.required,
-      Validators.pattern(/\S/)
-    ]),
-    blocks: this.fb.array<FormGroup>([])
-  });
-
+  get visibilityControl(): FormControl {
+    return this.form.get('visibility') as FormControl;
+  }
   get blocks(): FormArray<FormGroup> {
-    return this.form.controls.blocks;
+    return this.form.get('blocks') as FormArray<FormGroup>;
   }
 
   addBlock(name = ''): FormGroup {
     const block = createBlock();
+    block.name = name || block.name;
 
-    const blockForm = this.fb.group({
-      id: this.fb.control<number | null>(null),
-      name: this.fb.nonNullable.control(name || block.name),
-      description: this.fb.nonNullable.control('', [
-        Validators.required,
-        Validators.pattern(/\S/)
-      ]),
-      objective: this.fb.nonNullable.control(block.objective),
-      instruction: this.fb.nonNullable.control(block.instruction),
-      activities: this.fb.array<FormGroup>(
-      [],
-      [atLeastOneActivity]
-    )
-    });
-
+    const blockForm = createBlockForm(this.fb, block);
     this.blocks.push(blockForm);
     return blockForm;
   }
 
   private loadSession(session: Session): void {
-    // Informations générales de la séance
-    this.form.patchValue({
-      id: session.id,
-      name: session.name,
-      description: session.description,
-      target: session.target
-    });
-
-    // Suppression des blocs éventuellement présents
-    this.blocks.clear();
-
-    // Reconstruction complète de la séance
-    for (const block of session.blocks) {
-      this.blocks.push(
-        createBlockForm(this.fb, block)
-      );
-    }
+    this.form = createSessionForm(this.fb, session);
+    this.cdr.markForCheck();
   }
 
   removeBlock(index: number): void {

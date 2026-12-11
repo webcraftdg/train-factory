@@ -1,8 +1,11 @@
+import { Visibility } from "../../../core/models/visibility";
 
 export interface Exercise {
   id: number | null;
   name: string;
   description: string;
+  visibility: Visibility;
+  canEdit:boolean;
 }
 
 export interface Activity {
@@ -15,6 +18,8 @@ export interface Activity {
   hydration: boolean;
   separatorAfter: boolean;
   exercises: Exercise[];
+  visibility: Visibility;
+  canEdit:boolean;
 }
 
 export interface Block {
@@ -24,6 +29,8 @@ export interface Block {
   objective: string;
   instruction: string;
   activities: Activity[];
+  visibility: Visibility;
+  canEdit:boolean;
 }
 
 export interface Session {
@@ -33,13 +40,17 @@ export interface Session {
   target: string;
   duration: number;
   blocks: Block[];
+  visibility: Visibility;
+  canEdit:boolean;
 }
 
 export function createExercise(): Exercise {
   return {
     id: null,
     name: '',
-    description: ''
+    description: '',
+    visibility: Visibility.PRIVATE,
+    canEdit: false
   };
 }
 
@@ -53,7 +64,9 @@ export function createActivity(): Activity {
     duration: '',
     hydration: false,
     separatorAfter: false,
-    exercises: []
+    exercises: [],
+    visibility: Visibility.PRIVATE,
+    canEdit: false
   };
 }
 
@@ -64,7 +77,9 @@ export function createBlock(): Block {
     description: '',
     objective: '',
     instruction: '',
-    activities: []
+    activities: [],
+    visibility: Visibility.PRIVATE,
+    canEdit: false
   };
 }
 
@@ -75,6 +90,8 @@ export function createSession(): Session {
     description: '',
     target: '',
     duration:0,
-    blocks: []
+    blocks: [],
+    visibility: Visibility.PRIVATE,
+    canEdit: false
   };
 }

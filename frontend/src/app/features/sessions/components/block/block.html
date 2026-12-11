@@ -16,25 +16,35 @@
         class="min-w-0 flex-1 bg-transparent py-2 font-bold text-slate-900 outline-none"
       />
     </label>
+    <div class="flex w-full flex-wrap items-end gap-3 sm:w-auto">
 
-    <button
-      type="button"
-      (click)="collapsed.set(!collapsed())"
-      class="shrink-0 text-sm font-semibold text-blue-700"
-    >
-      {{ collapsed() ? '▸ Déplier' : '▾ Replier' }}
-    </button>
+      <div class="w-full sm:w-40">
+          <app-visibility-selector
+            [control]="visibilityControl"
+            label="Visibilité du bloc"
+            [showLabel]="false"
+          />
+      </div>
+      <button
+        type="button"
+        (click)="collapsed.set(!collapsed())"
+        class="shrink-0 text-sm font-semibold text-blue-700 cursor-pointer"
+      >
+        {{ collapsed() ? '▸ Déplier' : '▾ Replier' }}
+      </button>
 
-    <button
-      type="button"
-      (click)="remove.emit()"
-      class="px-2 text-xl font-bold text-red-600"
-      aria-label="Supprimer la partie"
-    >
-      <svg width="24px" height="24px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M4 6H20M16 6L15.7294 5.18807C15.4671 4.40125 15.3359 4.00784 15.0927 3.71698C14.8779 3.46013 14.6021 3.26132 14.2905 3.13878C13.9376 3 13.523 3 12.6936 3H11.3064C10.477 3 10.0624 3 9.70951 3.13878C9.39792 3.26132 9.12208 3.46013 8.90729 3.71698C8.66405 4.00784 8.53292 4.40125 8.27064 5.18807L8 6M18 6V16.2C18 17.8802 18 18.7202 17.673 19.362C17.3854 19.9265 16.9265 20.3854 16.362 20.673C15.7202 21 14.8802 21 13.2 21H10.8C9.11984 21 8.27976 21 7.63803 20.673C7.07354 20.3854 6.6146 19.9265 6.32698 19.362C6 18.7202 6 17.8802 6 16.2V6M14 10V17M10 10V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </button>
+      <button
+        type="button"
+        (click)="remove.emit()"
+        class="px-2 text-xl font-bold text-red-600 cursor-pointer"
+        aria-label="Supprimer la partie"
+      >
+        <svg width="24px" height="24px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 6H20M16 6L15.7294 5.18807C15.4671 4.40125 15.3359 4.00784 15.0927 3.71698C14.8779 3.46013 14.6021 3.26132 14.2905 3.13878C13.9376 3 13.523 3 12.6936 3H11.3064C10.477 3 10.0624 3 9.70951 3.13878C9.39792 3.26132 9.12208 3.46013 8.90729 3.71698C8.66405 4.00784 8.53292 4.40125 8.27064 5.18807L8 6M18 6V16.2C18 17.8802 18 18.7202 17.673 19.362C17.3854 19.9265 16.9265 20.3854 16.362 20.673C15.7202 21 14.8802 21 13.2 21H10.8C9.11984 21 8.27976 21 7.63803 20.673C7.07354 20.3854 6.6146 19.9265 6.32698 19.362C6 18.7202 6 17.8802 6 16.2V6M14 10V17M10 10V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+
   </div>
 
   @if (!collapsed()) {
@@ -93,54 +103,14 @@
                 </th>
               </tr>
             </thead>
-
-            <tbody>
-              @for (activity of activities.controls; track activity; let i = $index) {
-                  <tr
+            @for (activity of activities.controls; track activity; let i = $index) {
+                <tbody
                     app-activity
-                    #activityComponent="appActivity"
                     [form]="activity"
                     [mobileIndex]="i"
                     (remove)="removeActivity(i)"
-                  ></tr>
-
-                  <tr class="activity-actions bg-slate-50" [class.mobile-collapsed]="activityComponent.mobileCollapsed() && !(activity.invalid && activity.touched)">
-                    <td colspan="2" class="border-b border-r border-slate-400 p-2">
-                      <div class="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          (click)="activityComponent.openExerciseSelector()"
-                          [disabled]="activityComponent.exerciseCount() >= 2"
-                          class="inline-flex min-h-11 items-center gap-2 rounded-lg
-                                bg-blue-600 px-3 py-2 text-sm font-semibold text-white
-                                transition hover:bg-blue-700
-                                disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          <span class="text-lg">+</span>
-                          Ajouter un exercice
-                        </button>
-
-                        @if (activityComponent.exerciseSelectorOpen()) {
-                          <app-exercise-selector
-                            [exercises]="availableExercises()"
-                            (selected)="activityComponent.selectExistingExercise($event)"
-                            (closed)="activityComponent.exerciseSelectorOpen.set(false)"
-                            (createRequested)="activityComponent.openExerciseCreate()"
-                          />
-                        } @else if (activityComponent.exerciseCreateOpen()) {
-                          <app-exercise-create
-                            (created)="activityComponent.onExerciseCreated($event)"
-                            (closed)="activityComponent.cancelExerciseCreate()"
-                          />
-                        }
-
-                      </div>
-                    </td>
-
-                    <td colspan="3" class="border-b border-slate-400"></td>
-                  </tr>
-                }
-            </tbody>
+                ></tbody>
+            }
           </table>
         </div>
 
@@ -150,7 +120,7 @@
           <button
             type="button"
             (click)="addActivity()"
-            class="flex rounded-md border border-dashed border-blue-400 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100"
+            class="flex rounded-md border border-dashed border-blue-400 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer"
           >
              <svg width="20px" height="20px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M12.75 9C12.75 8.58579 12.4142 8.25 12 8.25C11.5858 8.25 11.25 8.58579 11.25 9L11.25 11.25H9C8.58579 11.25 8.25 11.5858 8.25 12C8.25 12.4142 8.58579 12.75 9 12.75H11.25V15C11.25 15.4142 11.5858 15.75 12 15.75C12.4142 15.75 12.75 15.4142 12.75 15L12.75 12.75H15C15.4142 12.75 15.75 12.4142 15.75 12C15.75 11.5858 15.4142 11.25 15 11.25H12.75V9Z" fill="currentColor"/>

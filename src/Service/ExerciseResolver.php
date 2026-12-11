@@ -4,7 +4,10 @@ namespace App\Service;
 
 use App\Entity\Activity;
 use App\Entity\Exercise;
+use App\Enum\Visibility;
 use App\Repository\ExerciseRepository;
+use App\Security\Voter\ResourceVoter;
+use App\Validator\ResourceAccessValidator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\Validator\ConstraintViolationInterface;
@@ -15,22 +18,27 @@ final class ExerciseResolver
         private readonly ExerciseRepository $exerciseRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly ValidatorInterface $validator,
+        private readonly ResourceAccessValidator $resourceAccessValidator
     ) {
     }
 
     /**
-     * resolve
+     * Resolve
      *
      * @param  array                $data
      * @param  \App\Entity\Activity $entity
      * @param  int                  $activityIndex
      * @param  bool                 $clone
+     * @param  bool                 $syncRelations
      *
      * @return ErrorResolver
      */
-    public function resolve(array $data, Activity $entity, int $activityIndex = 0): ErrorResolver
+    public function resolve(array $data, Activity $entity, int $activityIndex = 0, bool $clone = false, bool $syncRelations = false): ErrorResolver
     {
         $errors = [];
+        if ($syncRelations === true) {
+            $entity->removeAllExercises();
+        }
         foreach($data as $index => $item) {
 
             $id = ($item['id']) ?? null;
@@ -40,15 +48,48 @@ final class ExerciseResolver
                 $this->entityManager->persist($exercise);
             } else {
                 $group = 'exercise:update';
+                $path = sprintf(
+                    'activities[%d].exercises[%d]',
+                    $activityIndex,
+                    $index
+                );
                 $exercise = $this->exerciseRepository->find($id);
                 if ($exercise === null) {
                     $errors[] = [
-                        'path' => 'activities['.$activityIndex.'].exercises['.$index.']',
+                        'path' => $path,
                         'message' => 'Exercise not found => '.$id
                     ];
+                    continue;
                 }
+                if($clone === true) {
+                    $entity->addExercise($exercise);
+                    continue;
+                }
+                //Check VIEW
+                $accessErrors = $this->resourceAccessValidator->validate(
+                    entity: $exercise,
+                    permission: ResourceVoter::VIEW,
+                    path: $path
+                );
+                if ($accessErrors !== []) {
+                    $errors = array_merge($errors, $accessErrors);
+                    continue;
+                }
+                //CHECK EDIT
+                if ($this->resourceAccessValidator->isGranted(
+                    entity: $exercise,
+                    permission: ResourceVoter::EDIT
+                ) === false) {
+                    $entity->addExercise($exercise);
+                    continue;
+                }
+
             }
+            /** @var Exercise $exercise */
             $exercise->setName($item['name'] ?? '');
+            $content = $item['visibility'] ?? 'private';
+            $value = Visibility::tryFrom($content) ?? Visibility::PRIVATE;
+            $exercise->setVisibility($value);
             $exercise->setDescription($item['description'] ?? null);
             $violations = $this->validator->validate($exercise, groups:['Default', $group]);
             if (count($violations) > 0) {

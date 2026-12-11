@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use App\Enum\Visibility;
+use App\Interface\OrganizationRessourceInterface;
 use App\Repository\BlockRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -9,11 +11,13 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\SerializedName;
+use Symfony\Component\Validator\Constraints\Count;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 #[ORM\Entity(repositoryClass: BlockRepository::class)]
 #[ORM\HasLifecycleCallbacks]
-class Block
+class Block implements OrganizationRessourceInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -49,7 +53,7 @@ class Block
     #[ORM\ManyToMany(targetEntity: Session::class, mappedBy: 'blocks')]
     private Collection $sessions;
 
-    #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     #[Groups(['block:detail'])]
     private ?\DateTime $dateArchived = null;
 
@@ -63,11 +67,24 @@ class Block
      * @var Collection<int, Activity>
      */
     #[ORM\ManyToMany(targetEntity: Activity::class, inversedBy: 'blocks')]
-    #[Groups(['block:detail',  'session:detail'])]
+    #[Count(
+        min: 1,
+        minMessage: 'Un bloc doit contenir au moins une activité.',
+        groups:['block:activities']
+    )]
+    #[Groups([ 'block:detail', 'block:list', 'session:detail'])]
     private Collection $activities;
 
     #[ORM\Column(nullable: true)]
     private ?array $activityOrder = null;
+
+    #[ORM\Column(enumType: Visibility::class)]
+    #[Groups(['block:detail', 'block:list', 'session:detail'])]
+    private ?Visibility $visibility = Visibility::PRIVATE;
+
+    #[ORM\ManyToOne(inversedBy: 'blocks')]
+    #[ORM\JoinColumn(nullable: false)]
+    private ?User $user = null;
 
 
     #[ORM\PrePersist]
@@ -153,7 +170,7 @@ class Block
 
     public function getDuration(): ?int
     {
-        return $this->duration;
+        return ($this->duration) ?? 0;
     }
 
     public function setDuration(int $duration): static
@@ -234,6 +251,13 @@ class Block
         return $this->activities;
     }
 
+    #[Groups(['session:detail', 'block:detail'])]
+    #[SerializedName('activities')]
+    public function getSerializedActivities(): array
+    {
+        return $this->activities->getValues();
+    }
+
     public function getOrderedActivities(): array
     {
         $activities = $this->activities->toArray();
@@ -259,6 +283,12 @@ class Block
         $this->activities->removeElement($activity);
 
         return $this;
+    }
+    public function removeAllActivities(): void
+    {
+        foreach ($this->getActivities()->toArray() as $activity) {
+            $this->removeActivity($activity);
+        }
     }
 
     public function __toString()
@@ -302,7 +332,36 @@ class Block
             'description' => $this->getDescription(),
             'objective' => $this->getObjective(),
             'instruction' => $this->getInstruction(),
+            'visibility' => $this->getVisibility()->value,
             'activities' => []
         ];
+    }
+
+    public function getVisibility(): Visibility
+    {
+        return $this->visibility;
+    }
+
+    public function setVisibility(Visibility $visibility): static
+    {
+        $this->visibility = $visibility;
+
+        return $this;
+    }
+
+    public function getUser(): ?User
+    {
+        return $this->user;
+    }
+
+    public function setUser(?User $user): static
+    {
+        $this->user = $user;
+
+        return $this;
+    }
+    public function getOrganization(): ?Organization
+    {
+        return $this->getUser()->getOrganization();
     }
 }

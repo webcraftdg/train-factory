@@ -3,7 +3,7 @@ import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Api } from './api';
 import { Session } from '../../features/sessions/models/session';
-
+import { removeCanEdit } from '../../shared/utils/payload.utils';
 
 @Injectable({
   providedIn: 'root'
@@ -20,13 +20,13 @@ export class SessionsService {
   }
 
   create(session: Session): Observable<Session> {
-    return this.http.post<Session>(Api.SESSIONS, session);
+    return this.http.post<Session>(Api.SESSIONS, removeCanEdit(session));
   }
 
   update(id: number, session: Session): Observable<Session> {
     return this.http.patch<Session>(
       `${Api.SESSIONS}/${id}`,
-      session
+      removeCanEdit(session)
     );
   }
   clone(id: number): Observable<Session> {
@@ -41,9 +41,9 @@ export class SessionsService {
   }
 
   export(id: number): Observable<HttpResponse<Blob>> {
-  return this.http.get(`${Api.SESSIONS_EXPORT}/${id}/excel`, {
-    observe: 'response',
-    responseType: 'blob'
-  });
-}
+    return this.http.get(`${Api.SESSIONS_EXPORT}/${id}/excel`, {
+      observe: 'response',
+      responseType: 'blob'
+    });
+  }
 }

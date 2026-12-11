@@ -4,14 +4,14 @@ import {
   FormArray,
   FormBuilder,
   FormGroup,
-  ReactiveFormsModule
+  ReactiveFormsModule,
+  FormControl
 } from '@angular/forms';
 
 import { ActivityComponent } from '../activity/activity';
 import { createActivity } from '../../models/session';
-import { ExerciseService } from '../../../../core/api/exercises';
-import { ExerciseSelectorComponent } from '../../../../components/exercise-selector/exercise-selector';
-import { ExerciseCreateComponent } from '../../../../components/exercise-create/exercise-create';
+import { VisibilitySelector } from '../../../../shared/components/visibility-selector/visibility-selector';
+
 
 import {
   createActivityForm
@@ -21,7 +21,7 @@ const durationPattern = /^(?:\d+|\[\d+\+\d+\]|\d+\[\d+\+\d+\])$/;
 @Component({
   selector: 'app-block',
   standalone: true,
-  imports: [ReactiveFormsModule, ActivityComponent, ExerciseSelectorComponent, ExerciseCreateComponent],
+  imports: [ReactiveFormsModule, ActivityComponent, VisibilitySelector],
   templateUrl: './block.html',
   styleUrl: './block.css'
 })
@@ -30,10 +30,6 @@ export class BlockComponent {
   readonly index = input.required<number>();
   readonly remove = output<void>();
 
-  private readonly exerciseService = inject(ExerciseService);
-  readonly availableExercises = this.exerciseService.exercises;
-
-
   constructor(private readonly fb: FormBuilder) {}
 
   readonly collapsed = signal(false);
@@ -41,7 +37,9 @@ export class BlockComponent {
   get activities(): FormArray<FormGroup> {
     return this.form().get('activities') as FormArray<FormGroup>;
   }
-
+  get visibilityControl(): FormControl {
+    return this.form().get('visibility') as FormControl;
+  }
   addActivity(): void {
     const activity = createActivity();
 

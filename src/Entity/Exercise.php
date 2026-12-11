@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use App\Enum\Visibility;
+use App\Interface\OrganizationRessourceInterface;
 use App\Repository\ExerciseRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -13,7 +15,7 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 
 #[ORM\Entity(repositoryClass: ExerciseRepository::class)]
 #[ORM\HasLifecycleCallbacks]
-class Exercise
+class Exercise implements OrganizationRessourceInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -24,6 +26,7 @@ class Exercise
         'activity:detail',
         'activity:list',
         'block:detail',
+        'block:list',
         'session:detail',
         'session:list'
     ])]
@@ -38,6 +41,7 @@ class Exercise
         'activity:list',
         'block:detail',
         'session:detail',
+        'block:list',
         'session:list'
     ])]
     private ?string $name = null;
@@ -51,6 +55,7 @@ class Exercise
         'activity:list',
         'block:detail',
         'session:detail',
+        'block:list',
         'session:list'
     ])]
     private ?string $description = null;
@@ -72,6 +77,23 @@ class Exercise
 
     #[ORM\Column(nullable: true)]
     private ?\DateTime $dateArchived = null;
+
+    #[ORM\Column(enumType: Visibility::class)]
+    #[Groups([
+        'exercise:detail',
+        'exercises:list',
+        'activity:detail',
+        'activity:list',
+        'block:detail',
+        'block:list',
+        'session:detail',
+        'session:list'
+    ])]
+    private ?Visibility $visibility = Visibility::PRIVATE;
+
+    #[ORM\ManyToOne(inversedBy: 'exercises')]
+    #[ORM\JoinColumn(nullable: false)]
+    private ?User $user = null;
 
 
     #[ORM\PrePersist]
@@ -227,7 +249,36 @@ class Exercise
         return [
             'id' => $this->getId(),
             'name' => $this->getName(),
+            'visibility' => $this->getVisibility()->value,
             'description' => $this->getDescription(),
         ];
+    }
+
+    public function getVisibility(): Visibility
+    {
+        return $this->visibility;
+    }
+
+    public function setVisibility(Visibility $visibility): static
+    {
+        $this->visibility = $visibility;
+
+        return $this;
+    }
+
+    public function getUser(): ?User
+    {
+        return $this->user;
+    }
+
+    public function setUser(?User $user): static
+    {
+        $this->user = $user;
+
+        return $this;
+    }
+    public function getOrganization(): ?Organization
+    {
+        return $this->getUser()->getOrganization();
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use App\Enum\Visibility;
+use App\Interface\OrganizationRessourceInterface;
 use App\Repository\SessionRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -10,6 +12,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 #[ORM\Entity(repositoryClass: SessionRepository::class)]
@@ -18,7 +21,7 @@ use Symfony\Component\Validator\Constraints\NotBlank;
     fields: ['name'],
     message: 'Une séance avec ce nom existe déjà.'
 )]
-class Session
+class Session implements OrganizationRessourceInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -62,6 +65,14 @@ class Session
 
     #[ORM\Column]
     private ?array $blockOrder = [];
+
+    #[ORM\Column(enumType: Visibility::class)]
+    #[Groups(['session:detail', 'session:list'])]
+    private ?Visibility $visibility = Visibility::PRIVATE;
+
+    #[ORM\ManyToOne(inversedBy: 'sessions')]
+    #[ORM\JoinColumn(nullable: false)]
+    private ?User $user = null;
 
     #[ORM\PrePersist]
     #[ORM\PreUpdate]
@@ -152,6 +163,13 @@ class Session
         return $this->blocks;
     }
 
+    #[Groups(['session:detail'])]
+    #[SerializedName('blocks')]
+    public function getSerializedBlocks(): array
+    {
+        return $this->blocks->getValues();
+    }
+
     public function getOrderedBlocks(): array
     {
         $blocks = $this->blocks->toArray();
@@ -178,6 +196,12 @@ class Session
         $this->blocks->removeElement($block);
 
         return $this;
+    }
+    public function removeAllBlocks(): void
+    {
+        foreach ($this->getBlocks()->toArray() as $block) {
+            $this->removeBlock($block);
+        }
     }
 
     public function getDateArchived(): ?\DateTime
@@ -235,7 +259,36 @@ class Session
             'name' => $this->getName(),
             'description' => $this->getDescription(),
             'target' => $this->getTarget(),
+            'visibility' => $this->getVisibility()->value,
             'blocks' => []
         ];
+    }
+
+    public function getVisibility(): Visibility
+    {
+        return $this->visibility;
+    }
+
+    public function setVisibility(Visibility $visibility): static
+    {
+        $this->visibility = $visibility;
+
+        return $this;
+    }
+
+    public function getUser(): ?User
+    {
+        return $this->user;
+    }
+
+    public function setUser(?User $user): static
+    {
+        $this->user = $user;
+
+        return $this;
+    }
+    public function getOrganization(): ?Organization
+    {
+        return $this->getUser()->getOrganization();
     }
 }

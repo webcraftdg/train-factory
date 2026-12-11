@@ -6,6 +6,7 @@ use App\Entity\Activity;
 use App\Entity\User;
 use App\Form\Api\ApiActivityType;
 use App\Repository\ActivityRepository;
+use App\Security\Voter\ResourceVoter;
 use App\Service\ErrorResolver;
 use App\Service\ExerciseResolver;
 use Doctrine\ORM\EntityManagerInterface;
@@ -19,6 +20,7 @@ use Nelmio\ApiDocBundle\Attribute\Model;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/api/activities', name: 'api_activities_')]
 #[IsGranted('IS_AUTHENTICATED')]
@@ -35,22 +37,30 @@ final class ActivityController extends AbstractController
     }
 
     #[Route('', name: 'list', methods:['GET'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(User::ROLE_TRAINEE)]
     #[OA\Get(
         path: '/api/activities',
         summary: 'Liste des activités',
         tags:['Activities'],
         responses: [
             new OA\Response(
-                response:200,
-                description: 'Liste des exercices',
-                content: new Model(type:ApiActivityType::class, groups:['activity:list'])
+                response: 200,
+                description: 'Liste des activités',
+                content: new OA\JsonContent(
+                    type: 'array',
+                    items: new OA\Items(
+                        ref: new Model(
+                            type: ApiActivityType::class,
+                            groups: ['activity:list']
+                        )
+                    )
+                )
             )
         ]
     )]
-    public function list(): JsonResponse
+    public function list(#[CurrentUser] $user): JsonResponse
     {
-        $entities = $this->activityRepository->findAll();
+        $entities = $this->activityRepository->createQueryFindWithConditions($user)->getQuery()->getResult();
         return $this->json($entities, JsonResponse::HTTP_OK, context:['groups' => ['activity:list']]);
     }
 
@@ -84,11 +94,11 @@ final class ActivityController extends AbstractController
         ]);
         $data = json_decode($request->getContent(), true);
         $form->submit($data, false);
-        return $this->manageActivity($form, $entity);
+        return $this->manageActivity(form:$form, entity:$entity);
     }
 
     #[Route('/{id}', name: 'update', methods:['PATCH'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(ResourceVoter::EDIT, subject:'entity')]
     #[OA\Patch(
         path: '/api/activities/{id}',
         summary: 'Mettre à jour un activité',
@@ -115,12 +125,17 @@ final class ActivityController extends AbstractController
             'validation_groups' => ['Default', 'activity:update'],
         ]);
         $jsonContent = json_decode($request->getContent(), true);
+        $syncRelations = ($jsonContent['exercises'] ?? null) !== null;
         $form->submit($jsonContent, false);
-        return $this->manageActivity($form, $entity);
+        return $this->manageActivity(
+            form:$form,
+            entity:$entity,
+            syncRelations:$syncRelations
+        );
     }
 
     #[Route('/{id}', name: 'delete', methods:['DELETE'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(ResourceVoter::DELETE, subject:'entity')]
     #[OA\Delete(
         path: '/api/activities/{id}',
         summary: 'Supprimer un activité',
@@ -143,15 +158,16 @@ final class ActivityController extends AbstractController
         return $this->json(null, JsonResponse::HTTP_NO_CONTENT);
     }
 
-    private function manageActivity(FormInterface $form, Activity $entity) : Response
+    private function manageActivity(FormInterface $form, Activity $entity, bool $syncRelations = false) : Response
     {
         if ($form->isValid() === true) {
             $this->entityManager->beginTransaction();
-            $exercicesData = $form->get('exercises')->getData();
+            $exercicesData = ($form->get('exercises')->getData()) ?? [];
             /** @var ErrorResolver $errorResolver */
             $errorResolver = $this->exerciseResolver->resolve(
                 data: $exercicesData,
-                entity: $entity
+                entity: $entity,
+                syncRelations:$syncRelations
             );
             if ($errorResolver->isValid() === false) {
                 $response = $this->json($errorResolver->errors, JsonResponse::HTTP_BAD_REQUEST);

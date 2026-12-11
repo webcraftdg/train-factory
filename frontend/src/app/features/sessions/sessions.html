@@ -18,7 +18,7 @@
     @if (permissions.canCreateSession()) {
     <a
       routerLink="/seances/creer"
-      class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-700"
+      class="cursor-pointer inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-700"
     >
       <span class="text-xl leading-none">+</span>
       Ajouter une nouvelle séance
@@ -58,7 +58,7 @@
                 <path d="M8 2v4M16 2v4M3 10h18"/>
               </svg>
             </div>
-            @if (permissions.canDeleteSession()) {
+            @if (permissions.canDeleteSession() && session.canEdit) {
               <!-- Supprimer -->
               <button
                 type="button"
@@ -66,7 +66,7 @@
                 [disabled]="deletingId() !== null"
                 [attr.aria-label]="'Supprimer ' + session.name"
                 title="Supprimer"
-                class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-red-50 text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+                class="cursor-pointer inline-flex h-10 w-10 items-center justify-center rounded-lg bg-red-50 text-red-600 transition hover:bg-red-100 disabled:opacity-50"
               >
                 <svg class="h-5 w-5"  viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M4 6H20M16 6L15.7294 5.18807C15.4671 4.40125 15.3359 4.00784 15.0927 3.71698C14.8779 3.46013 14.6021 3.26132 14.2905 3.13878C13.9376 3 13.523 3 12.6936 3H11.3064C10.477 3 10.0624 3 9.70951 3.13878C9.39792 3.26132 9.12208 3.46013 8.90729 3.71698C8.66405 4.00784 8.53292 4.40125 8.27064 5.18807L8 6M18 6V16.2C18 17.8802 18 18.7202 17.673 19.362C17.3854 19.9265 16.9265 20.3854 16.362 20.673C15.7202 21 14.8802 21 13.2 21H10.8C9.11984 21 8.27976 21 7.63803 20.673C7.07354 20.3854 6.6146 19.9265 6.32698 19.362C6 18.7202 6 17.8802 6 16.2V6M14 10V17M10 10V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -106,7 +106,7 @@
                     [routerLink]="['/seances', session.id]"
                     [attr.aria-label]="'Consulter ' + session.name"
                     title="Consulter"
-                    class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-600 transition hover:bg-slate-200"
+                    class="cursor-pointer inline-flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-600 transition hover:bg-slate-200"
                 >
                     <svg class="h-5 w-5"
                         fill="none"
@@ -126,7 +126,7 @@
               [disabled]="downloadingId() !== null"
               [attr.aria-label]="'Télécharger ' + session.name"
               title="Télécharger"
-              class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 transition hover:bg-emerald-100 disabled:opacity-50"
+              class="cursor-pointer inline-flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 transition hover:bg-emerald-100 disabled:opacity-50"
             >
               <svg
                 class="h-5 w-5"
@@ -142,24 +142,26 @@
                 <path d="M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>
               </svg>
             </button>
-            @if (permissions.canCreateSession()) {
-              <!-- Dupliquer -->
+            @if(permissions.canCreateSession()) {
+                <!-- Dupliquer -->
               <button
                 type="button"
                 (click)="duplicateSession(session)"
                 [disabled]="duplicatingId() !== null"
                 [attr.aria-label]="'Dupliquer ' + session.name"
                 title="Dupliquer"
-                class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-violet-50 text-violet-600 transition hover:bg-violet-100 disabled:opacity-50"
+                class="cursor-pointer inline-flex h-10 w-10 items-center justify-center rounded-lg bg-violet-50 text-violet-600 transition hover:bg-violet-100 disabled:opacity-50"
               >
                 <svg width="24px" height="24px" class="h-5 w-5"     aria-hidden="true" viewBox="0 0 24 24" id="meteor-icon-kit__regular-duplicate" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M18 6H16V3C16 2.44772 15.5523 2 15 2H3C2.44772 2 2 2.44772 2 3V15C2 15.5523 2.44772 16 3 16H6V18H3C1.34315 18 0 16.6569 0 15V3C0 1.34315 1.34315 0 3 0H15C16.6569 0 18 1.34315 18 3V6ZM16 14H18C18.5523 14 19 14.4477 19 15C19 15.5523 18.5523 16 18 16H16V18C16 18.5523 15.5523 19 15 19C14.4477 19 14 18.5523 14 18V16H12C11.4477 16 11 15.5523 11 15C11 14.4477 11.4477 14 12 14H14V12C14 11.4477 14.4477 11 15 11C15.5523 11 16 11.4477 16 12V14ZM9 6H21C22.6569 6 24 7.34315 24 9V21C24 22.6569 22.6569 24 21 24H9C7.34315 24 6 22.6569 6 21V9C6 7.34315 7.34315 6 9 6ZM9 8C8.44771 8 8 8.44771 8 9V21C8 21.5523 8.44771 22 9 22H21C21.5523 22 22 21.5523 22 21V9C22 8.44771 21.5523 8 21 8H9Z" fill="currentColor"/></svg>
               </button>
+            }
+            @if (permissions.canCreateSession() && session.canEdit) {
               <!-- Modifier -->
               <a
                 [routerLink]="['/seances', session.id, 'modifier']"
                 [attr.aria-label]="'Modifier ' + session.name"
                 title="Modifier"
-                class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 transition hover:bg-blue-100"
+                class="cursor-pointer inline-flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 transition hover:bg-blue-100"
               >
                 <svg class="h-5 w-5" fill="none"
                     stroke="currentColor" stroke-width="1.8"

@@ -3,6 +3,7 @@
 namespace App\Form\Api;
 
 use App\Entity\User;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
@@ -12,19 +13,20 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class RegistrationFormType extends AbstractType
 {
+
+    public function __construct(
+        private Security $security
+    )
+    {
+    }
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
             ->add('email')
-            ->add('email')
             ->add('lastname')
             ->add('firstname')
-            ->add('roles', ChoiceType::class, [
-                'multiple' => true,
-                'choices' => User::getAvailableRoles(),
-                'data' =>  [User::ROLE_COACH]
-            ])
-        ->add('plainPassword', RepeatedType::class, [
+            ->add('plainOrganization');
+            $builder->add('plainPassword', RepeatedType::class, [
                 'type' => PasswordType::class,
                 'first_options' => ['label' => 'Mot de passe'],
                 'second_options' => ['label' => 'Confirmation du mot de passe'],

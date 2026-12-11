@@ -6,6 +6,7 @@ use App\Entity\Session;
 use App\Entity\User;
 use App\Form\Api\ApiSessionType;
 use App\Repository\SessionRepository;
+use App\Security\Voter\ResourceVoter;
 use App\Service\Api\FormErrorFormatter;
 use App\Service\BlockResolver;
 use App\Service\ErrorResolver;
@@ -21,6 +22,7 @@ use Nelmio\ApiDocBundle\Attribute\Model;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/api/sessions', name: 'api_sessions_')]
 #[IsGranted('IS_AUTHENTICATED')]
@@ -39,27 +41,35 @@ final class SessionController extends AbstractController
     }
 
     #[Route('', name: 'list', methods:['GET'])]
-    #[IsGranted(User::ROLE_COACH)]
+    #[IsGranted(User::ROLE_TRAINEE)]
     #[OA\Get(
         path: '/api/sessions',
         summary: 'Liste des séances',
         tags:['Sessions'],
         responses: [
-            new OA\Response(
-                response:200,
+             new OA\Response(
+                response: 200,
                 description: 'Liste des séances',
-                content: new Model(type:ApiSessionType::class, groups:['session:detail'])
+                content: new OA\JsonContent(
+                    type: 'array',
+                    items: new OA\Items(
+                        ref: new Model(
+                            type: ApiSessionType::class,
+                            groups: ['session:detail']
+                        )
+                    )
+                )
             )
         ]
     )]
-    public function list(): JsonResponse
+    public function list(#[CurrentUser] $user): JsonResponse
     {
-        $entities = $this->sessionRepository->findAll();
+        $entities = $this->sessionRepository->createQueryFindWithConditions($user)->getQuery()->getResult();
         return $this->json($entities, JsonResponse::HTTP_OK, context:['groups' => ['session:detail']]);
     }
 
     #[Route('/{id}', name: 'get', methods:['GET'])]
-    #[IsGranted(User::ROLE_TRAINEE)]
+    #[IsGranted(ResourceVoter::VIEW, subject:'entity')]
     #[OA\Get(
         path: '/api/sessions/{id}',
         summary: 'Lit une séance',
@@ -111,11 +121,11 @@ final class SessionController extends AbstractController
         ]);
         $data = json_decode($request->getContent(), true);
         $form->submit($data, false);
-        return $this->manageActivity($form, $data, $entity);
+        return $this->manageSession(form:$form, data:$data, entity:$entity);
     }
 
     #[Route('/{id}', name: 'update', methods:['PATCH'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(ResourceVoter::EDIT, subject:'entity')]
     #[OA\Patch(
         path: '/api/sessions/{id}',
         summary: 'Mettre à jour une séance',
@@ -142,14 +152,20 @@ final class SessionController extends AbstractController
             'validation_groups' => ['Default', 'session:update'],
         ]);
         $jsonContent = json_decode($request->getContent(), true);
+        $syncRelations = ($jsonContent['blocks'] ?? null) !== null;
         $form->submit($jsonContent, false);
-        return $this->manageActivity($form, $jsonContent, $entity);
+        return $this->manageSession(
+            form:$form,
+            data:$jsonContent,
+            entity:$entity,
+            syncRelations:$syncRelations
+        );
     }
 
 
 
     #[Route('/{id}/clone', name: 'clone', methods:['POST'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(ResourceVoter::DUPLICATE, subject:'entity')]
     #[OA\Post(
         path: '/api/sessions/{id}/clone',
         summary: 'Dupliquer une séance',
@@ -170,21 +186,25 @@ final class SessionController extends AbstractController
             )
         ]
     )]
-    public function clone(Session $entity, Request $request): JsonResponse
+    public function clone(Session $entity): JsonResponse
     {
         $clone = new Session();
         $data = $this->sessionNormalizer->normalize($entity);
         unset($data['id']);
-        $data['name'] = 'Copie '.$entity->getName();
+        $data['name'] = $this->manageCloneName($entity);
         $form = $this->formFactory->create(ApiSessionType::class, $clone, [
             'validation_groups' => ['Default', 'session:create'],
         ]);
         $form->submit($data);
-        return $this->manageActivity($form, $data, $clone, true);
+        return $this->manageSession(
+            form:$form,
+            data:$data,
+            entity:$clone,
+            clone:true);
     }
 
     #[Route('/{id}', name: 'delete', methods:['DELETE'])]
-    #[IsGranted(User::ROLE_CREATOR)]
+    #[IsGranted(ResourceVoter::DELETE, subject:'entity')]
     #[OA\Delete(
         path: '/api/sessions/{id}',
         summary: 'Supprimer une séance',
@@ -207,29 +227,37 @@ final class SessionController extends AbstractController
         return $this->json(null, JsonResponse::HTTP_NO_CONTENT);
     }
 
-    private function manageActivity(FormInterface $form, array $data, Session $entity, bool $clone = false) : Response
+    private function manageSession(FormInterface $form, array $data, Session $entity, bool $clone = false, bool $syncRelations = false) : Response
     {
         if ($form->isValid() === true) {
-            $this->entityManager->beginTransaction();
             $blocks = ($data['blocks']) ?? [];
             /** @var ErrorResolver $errorResolver */
             $errorResolver = $this->blockResolver->resolve(
                 data: $blocks,
                 entity: $entity,
-                clone: $clone
+                clone: $clone,
+                syncRelations:$syncRelations
             );
             if ($errorResolver->isValid() === false) {
                 $response = $this->json($errorResolver->errors, JsonResponse::HTTP_BAD_REQUEST);
-                $this->entityManager->rollback();
             } else {
                 $this->entityManager->persist($entity);
                 $this->entityManager->flush();
-                $this->entityManager->commit();
                 $response = $this->json($entity, JsonResponse::HTTP_CREATED, context:['groups' => ['session:detail']]);
             }
         } else {
             $response = $this->json(['errors' => $this->formErrorFormatter->format($form)], JsonResponse::HTTP_BAD_REQUEST);
         }
         return $response;
+    }
+
+    private function manageCloneName(Session $entity, string $suffix = null) : string
+    {
+        $name = 'Copie '.$entity->getName().(($suffix !== null ) ? '-'.$suffix : '');
+        $entityExist = $this->sessionRepository->findOneBy(['name' => $name]);
+        if ($entityExist instanceof Session) {
+            $name = $this->manageCloneName($entity, uniqid());
+        }
+        return $name;
     }
 }

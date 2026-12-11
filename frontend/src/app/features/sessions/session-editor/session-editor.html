@@ -27,7 +27,7 @@
               placeholder="Nom de la séance"
               class="w-full rounded-md border border-slate-300 p-2 outline-none focus:border-blue-500"
             />
-            @if (form.controls.name.touched && form.controls.name.invalid) {
+            @if (form.get('name')?.touched && form.get('name')?.invalid) {
               <p class="mt-1 text-xs text-red-600">
                 Le nom de la séance est obligatoire.
               </p>
@@ -43,7 +43,7 @@
               placeholder="Riposte sur attaque simple, inclure décalage ou débordement"
               class="w-full rounded-md border border-slate-300 p-2 outline-none focus:border-blue-500"
             />
-            @if (form.controls.description.touched && form.controls.description.invalid) {
+            @if (form.get('description')?.touched && form.get('description')?.invalid) {
               <p class="mt-1 text-xs text-red-600">
                 La description est obligatoire.
               </p>
@@ -60,11 +60,17 @@
             placeholder="Ex. Gant rouge"
             class="w-full rounded-md border border-slate-300 p-2 outline-none focus:border-blue-500"
           />
-            @if (form.controls.target.touched && form.controls.target.invalid) {
+            @if (form.get('target')?.touched && form.get('target')?.invalid) {
               <p class="mt-1 text-xs text-red-600">
                 La cible est obligatoire.
               </p>
             }
+        </div>
+        <div class="border-t border-slate-200 px-4 pb-4">
+          <app-visibility-selector
+                      [control]="visibilityControl"
+                      label="Visibilité de la séance"
+                />
         </div>
 
         <div class="border-t border-slate-300 bg-slate-800 py-2 text-center font-bold tracking-widest text-white">
@@ -86,7 +92,7 @@
         <button
           type="button"
           (click)="addBlock()"
-          class="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-white px-4 py-5 font-semibold text-slate-600 transition hover:border-blue-500 hover:text-blue-600"
+          class="cursor-pointer flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-white px-4 py-5 font-semibold text-slate-600 transition hover:border-blue-500 hover:text-blue-600"
         >
           <span class="text-xl">
               <svg width="24px" height="24px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -113,7 +119,7 @@
         <button
           type="submit"
           [disabled]="saving()"
-          class="rounded-lg bg-blue-600 px-8 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+          class=" cursor-pointerrounded-lg bg-blue-600 px-8 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
         >
            {{ saving() ? 'Enregistrement...' : 'Enregistrer la séance' }}
         </button>
