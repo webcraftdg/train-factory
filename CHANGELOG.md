@@ -1,6 +1,11 @@
 CHANGELOG
 =========
 
+Release v2.2.0 11/12/2026 <davidg@webcraftdg.fr>
+------------------------------------------------
+
+* fix logout granted, config
+
 Release v2.1.0 11/12/2026 <davidg@webcraftdg.fr>
 ------------------------------------------------
 
