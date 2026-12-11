@@ -65,7 +65,6 @@ final class AuthenticationController extends AbstractController
      * @return void
      */
     #[Route('/api/logout', name: 'app_authentication_logout', methods:['POST'])]
-    #[IsGranted('IS_AUTHENTICATED')]
     #[OA\Post(
         path:'/api/logout',
         summary:'déconnexion utilisateur',

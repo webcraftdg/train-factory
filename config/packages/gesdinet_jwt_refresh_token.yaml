@@ -7,6 +7,6 @@ gesdinet_jwt_refresh_token:
         enabled: true
         http_only: true
         secure: true
-        same_site: lax
+        same_site: none
         path: /api
         remove_token_from_body: true
