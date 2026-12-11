@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { tap } from 'rxjs';
+import { tap, firstValueFrom } from 'rxjs';
 import { Api } from '../api/api';
 
 interface LoginResponse {
@@ -47,14 +47,36 @@ export class Auth {
       );
     }
 
+    async restoreAuthentication(): Promise<void> {
+        if (this.getToken() !== null) {
+            return;
+        }
+        try {
+            await firstValueFrom(this.refreshToken());
+        } catch {
+            this.clearAuthentication();
+        }
+    }
+
     isAuthenticated(): boolean {
       return this.getToken() !== null;
     }
 
-    logout(): void {
-      sessionStorage.removeItem('access_token');
-      this.roles.set([]);
-      this.authenticated.set(false);
+    logout() {
+        return this.http.post<void>(
+            Api.LOGOUT,
+            {},
+            { withCredentials: true }
+        ).pipe(
+            tap(() => this.clearAuthentication())
+        );
+    }
+
+    clearAuthentication(): void
+    {
+        sessionStorage.removeItem('access_token');
+        this.roles.set([]);
+        this.authenticated.set(false);
     }
 
     private extractRoles(token: string | null): string[] {
