@@ -25,3 +25,10 @@
 ###> lexik/jwt-authentication-bundle ###
 /config/jwt/*.pem
 ###< lexik/jwt-authentication-bundle ###
+# Android - Generated packages
+*.apk
+*.aab
+
+# Android - Signing keys
+*.jks
+*.keystore

@@ -1,14 +1,15 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { createUserForm } from '../../shared/forms/user-form.factory';
 import { UserFormMode } from '../../core/models/user-form-mode';
 import { UserService } from '../../core/services/user';
 import { Registration } from '../../core/models/registration';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
+import { PasswordInputComponent } from '../../shared/components/password-input/password-input';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PasswordInputComponent],
   selector: 'app-register',
   styleUrl: './register.css',
   templateUrl: './register.html',
@@ -64,6 +65,14 @@ export class Register {
         );
       }
     });
+  }
+
+  get passwordControl(): FormControl {
+    return this.form.get('plainPassword.first') as FormControl;
+  }
+
+  get passwordConfirmationControl(): FormControl {
+      return this.form.get('plainPassword.second') as FormControl;
   }
 
 }

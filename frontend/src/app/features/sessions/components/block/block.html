@@ -4,8 +4,11 @@
   class="w-full border-x border-t border-slate-500 bg-white"
 >
   <!-- Barre supérieure du bloc -->
-  <div class="flex min-h-11 items-center gap-4 border-b border-slate-500 bg-slate-200 px-3">
-    <label class="flex min-w-0 flex-1 items-center gap-4">
+  <div class="flex min-h-11 flex-col items-stretch gap-2
+            border-b border-slate-500 bg-slate-200 px-3 py-2
+            md:flex-row md:items-center md:gap-4">
+    <label class="flex w-full min-w-0 items-center gap-4
+              md:w-auto md:flex-1">
       <span class="hidden shrink-0 text-xs font-bold text-slate-800 md:inline">
         Partie de séance
       </span>
@@ -13,10 +16,11 @@
       <input
         formControlName="name"
         aria-label="Nom de la partie de séance"
-        class="min-w-0 flex-1 bg-transparent py-2 font-bold text-slate-900 outline-none"
+        class="w-full min-w-0 flex-1 bg-transparent py-2
+       text-base font-bold text-slate-900 outline-none"
       />
     </label>
-    <div class="flex w-full flex-wrap items-end gap-3 sm:w-auto">
+    <div class="flex w-full flex-wrap items-center gap-3 md:w-auto">
 
       <div class="w-full sm:w-40">
           <app-visibility-selector
