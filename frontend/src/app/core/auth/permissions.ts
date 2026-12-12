@@ -18,8 +18,11 @@ export class Permissions {
     private readonly auth = inject(Auth);
 
     private readonly hierarchy: Record<Role, Role[]> = {
-       [Role.SUPER_ADMIN]: [
-            Role.ADMIN
+        [Role.SUPER_ADMIN]: [
+            Role.ADMIN,
+            Role.CREATOR,
+            Role.COACH,
+            Role.TRAINEE
         ],
         [Role.ADMIN]: [
             Role.CREATOR,

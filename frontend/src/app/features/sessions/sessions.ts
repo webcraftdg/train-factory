@@ -7,6 +7,9 @@ import {
 
 import {Session} from '../sessions/models/session'
 import { Permissions, Role } from '../../core/auth/permissions';
+import { Capacitor } from '@capacitor/core';
+import { Filesystem, Directory } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 
 @Component({
   selector: 'app-sessions',
@@ -69,50 +72,118 @@ export class Sessions implements OnInit {
     }
   }
 
-  downloadSession(session: Session): void {
-    if (session.id === null || this.downloadingId() !== null) {
-      return;
+  private blobToBase64(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+
+          reader.onload = () => {
+              const result = reader.result as string;
+              resolve(result.split(',')[1]);
+          };
+
+          reader.onerror = () => reject(reader.error);
+
+          reader.readAsDataURL(blob);
+      });
+  }
+
+  private async downloadNative(
+        blob: Blob,
+        filename: string
+    ): Promise<void> {
+
+        const base64 = await this.blobToBase64(blob);
+
+        const file = await Filesystem.writeFile({
+            path: filename,
+            data: base64,
+            directory: Directory.Cache
+        });
+
+        try {
+            await Share.share({
+                title: 'Exporter la séance',
+                files: [file.uri],
+                dialogTitle: 'Partager la séance'
+            });
+        } catch (error) {
+            // Android peut retourner "Share canceled" même après
+            // un enregistrement réussi via le menu de partage.
+            if (
+                typeof error === 'object' &&
+                error !== null &&
+                'message' in error &&
+                error.message === 'Share canceled'
+            ) {
+                return;
+            }
+
+            throw error;
+        }
     }
 
-    this.downloadingId.set(session.id);
-
-    this.sessionsService.export(session.id).subscribe({
-      next: response => {
-        const blob = response.body;
-
-        if (!blob || blob.size === 0) {
-          this.downloadingId.set(null);
-          alert('Le fichier exporté est vide.');
+  downloadSession(session: Session): void {
+      if (session.id === null || this.downloadingId() !== null) {
           return;
-        }
-
-        const disposition = response.headers.get('Content-Disposition');
-
-        const filename =
-          disposition?.match(/filename\*=UTF-8''([^;]+)/i)?.[1] ??
-          disposition?.match(/filename="?([^";]+)"?/i)?.[1] ??
-          `seance-${session.id}`;
-
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-
-        link.href = url;
-        link.download = decodeURIComponent(filename);
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-        this.downloadingId.set(null);
-      },
-
-      error: error => {
-        console.error('Erreur export :', error);
-        this.downloadingId.set(null);
-        alert("Impossible de télécharger la séance.");
       }
-    });
+
+      this.downloadingId.set(session.id);
+
+      this.sessionsService.export(session.id).subscribe({
+          next: async response => {
+              try {
+                  const blob = response.body;
+
+                  if (!blob || blob.size === 0) {
+                      alert('Le fichier exporté est vide.');
+                      return;
+                  }
+
+                  const disposition =
+                      response.headers.get('Content-Disposition');
+
+                  const rawFilename =
+                      disposition?.match(/filename\*=UTF-8''([^;]+)/i)?.[1] ??
+                      disposition?.match(/filename="?([^";]+)"?/i)?.[1] ??
+                      'seance-' + session.id + '.xlsx';
+
+                  let filename = decodeURIComponent(rawFilename)
+                      .replace(/[\\/:*?"<>|]/g, '_');
+
+                  if (!filename.toLowerCase().endsWith('.xlsx')) {
+                      filename += '.xlsx';
+                  }
+
+                  if (Capacitor.isNativePlatform()) {
+                      await this.downloadNative(blob, filename);
+                  } else {
+                      const url = URL.createObjectURL(blob);
+                      const link = document.createElement('a');
+
+                      link.href = url;
+                      link.download = filename;
+
+                      document.body.appendChild(link);
+                      link.click();
+                      link.remove();
+
+                      setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  }
+
+              } catch (error) {
+                  console.error('Erreur export :', error);
+                  alert('Impossible de télécharger la séance.');
+              } finally {
+                  this.downloadingId.set(null);
+              }
+          },
+
+          error: error => {
+              console.error('Erreur export :', error);
+              this.downloadingId.set(null);
+              alert('Impossible de télécharger la séance.');
+          }
+      });
   }
 
   duplicateSession(session: Session): void {

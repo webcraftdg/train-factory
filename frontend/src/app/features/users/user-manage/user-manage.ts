@@ -20,9 +20,10 @@ import {
 } from 'rxjs';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { PasswordInputComponent } from '../../../shared/components/password-input/password-input';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PasswordInputComponent],
   selector: 'app-user-nanage',
   styleUrl: './user-manage.css',
   templateUrl: './user-manage.html',
@@ -176,6 +177,14 @@ readonly organizationSearch = new FormControl('', {
       });
 
       this.organizations.set([]);
+  }
+
+  get passwordControl(): FormControl {
+    return this.form?.get('plainPassword.first') as FormControl;
+  }
+
+  get passwordConfirmationControl(): FormControl {
+    return this.form?.get('plainPassword.second') as FormControl;
   }
 
   private initOrganizationSearch(): void {

@@ -446,13 +446,14 @@
                             Mot de passe
                         </label>
 
-                        <input id="password"
-                               type="password"
-                               formControlName="first"
-                               autocomplete="new-password"
-                               class="min-h-12 w-full rounded-lg border
-                                      border-slate-300 px-3 py-2 text-base
-                                      focus:border-slate-900 focus:outline-none">
+                        <app-password-input
+                            [control]="passwordControl"
+                            inputId="password"
+                            autocomplete="new-password"
+                            inputClass="rounded-lg border border-slate-300
+                                        pl-3 py-2 focus:border-slate-900
+                                        focus:outline-none"
+                        />
 
                         @if (form.get('plainPassword.first')?.touched) {
 
@@ -476,13 +477,15 @@
                             Confirmation
                         </label>
 
-                        <input id="passwordConfirmation"
-                               type="password"
-                               formControlName="second"
-                               autocomplete="new-password"
-                               class="min-h-12 w-full rounded-lg border
-                                      border-slate-300 px-3 py-2 text-base
-                                      focus:border-slate-900 focus:outline-none">
+                       <app-password-input
+                            [control]="passwordConfirmationControl"
+                            inputId="passwordConfirmation"
+                            autocomplete="new-password"
+                            inputClass="rounded-lg border border-slate-300
+                                        pl-3 py-2 focus:border-slate-900
+                                        focus:outline-none"
+                        />
+
 
                         @if (form.get('plainPassword.second')?.touched
                             && form.get('plainPassword.second')?.hasError('required')) {

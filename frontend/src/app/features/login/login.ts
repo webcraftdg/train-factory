@@ -2,11 +2,13 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Auth } from '../../core/auth/auth';
+import { PasswordInputComponent } from '../../shared/components/password-input/password-input';
+import { FormControl } from '@angular/forms';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PasswordInputComponent],
   templateUrl: './login.html',
   styleUrl: './login.css'
 })
@@ -43,6 +45,10 @@ export class Login {
           this.loading.set(false);
         }
       });
+    }
+
+    get passwordControl(): FormControl {
+      return this.form.get('password') as FormControl;
     }
 
 }
