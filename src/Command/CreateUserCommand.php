@@ -65,39 +65,41 @@ class CreateUserCommand extends Command
         $roles = [];
         $rolesAvailables = User::getAvailableRoles();
         $rolesAvailables['Administrateur'] = User::ROLE_ADMIN;
-
-        if (in_array($role, array_values($rolesAvailables)) === false) {
-            $output->writeln([
-                'Les roles autorisés sont "ROLE_ADMIN", "ROLE_CREATOR", "ROLE_COACH", "ROLE_TRAINEE"'
-            ]);
-            $success = Command::FAILURE;
-        } else {
-            $roles[] = $role;
-        }
+        $rolesAvailables['Super_Admin'] = User::ROLE_SUPER_ADMIN;
         try {
-            $user = new User();
-            $user->setEmail($email)
-                ->setFirstname($firstname)
-                ->setLastname($lastname)
-                ->setRoles($roles);
-            $user->setPassword($this->userPasswordHasher->hashPassword($user, $password));
-            $errors = $this->validator->validate(value:$user, groups:['user:create-command']);
-            if ($errors->count() === 0) {
-                $this->entityManager->persist($user);
-                $this->entityManager->flush();
+            if (in_array($role, array_values($rolesAvailables)) === false) {
                 $output->writeln([
-                    'UTILISATEUR CREER'
+                    ' ERREUR => Les roles autorisés sont "ROLE_ADMIN", "ROLE_CREATOR", "ROLE_COACH", "ROLE_TRAINEE"'
                 ]);
-            } else {
-                $output->writeln([
-                    'Des erreurs ont été détectées ==> '
-                ]);
-                foreach($errors as $error) {
-                    $output->writeln([
-                        $error
-                    ]);
-                }
                 $success = Command::FAILURE;
+            } else {
+                $roles[] = $role;
+            }
+            if ($success === Command::SUCCESS) {
+                $user = new User();
+                $user->setEmail($email)
+                    ->setFirstname($firstname)
+                    ->setLastname($lastname)
+                    ->setRoles($roles);
+                $user->setPassword($this->userPasswordHasher->hashPassword($user, $password));
+                $errors = $this->validator->validate(value:$user, groups:['user:create-command']);
+                if ($errors->count() === 0) {
+                    $this->entityManager->persist($user);
+                    $this->entityManager->flush();
+                    $output->writeln([
+                        'UTILISATEUR CREER'
+                    ]);
+                } else {
+                    $output->writeln([
+                        'Des erreurs ont été détectées ==> '
+                    ]);
+                    foreach($errors as $error) {
+                        $output->writeln([
+                            $error
+                        ]);
+                    }
+                    $success = Command::FAILURE;
+                }
             }
         } catch (Exception $e ){
             $output->writeln([
