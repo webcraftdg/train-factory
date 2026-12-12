@@ -1,6 +1,11 @@
 CHANGELOG
 =========
 
+Release v2.3.0 12/12/2026 <davidg@webcraftdg.fr>
+------------------------------------------------
+
+* Create Android App
+
 Release v2.2.0 11/12/2026 <davidg@webcraftdg.fr>
 ------------------------------------------------
 
