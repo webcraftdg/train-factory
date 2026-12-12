@@ -243,13 +243,15 @@
                   Mot de passe
                 </label>
 
-                <input
-                  id="password-first"
-                  type="password"
-                  formControlName="first"
-                  autocomplete="new-password"
-                  placeholder="Votre mot de passe"
-                  class="w-full rounded-lg border border-slate-300 px-4 py-3 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+              <app-password-input
+                    [control]="passwordControl"
+                    inputId="password-first"
+                    autocomplete="new-password"
+                    placeholder="Votre mot de passe"
+                    inputClass="rounded-lg border border-slate-300
+                                pl-4 py-3 outline-none
+                                focus:border-blue-500
+                                focus:ring-2 focus:ring-blue-500/20"
                 />
 
                 @if (form.get('plainPassword.first')?.touched && form.get('plainPassword.first')?.hasError('required')) {
@@ -264,13 +266,15 @@
                   Confirmer le mot de passe
                 </label>
 
-                <input
-                  id="password-second"
-                  type="password"
-                  formControlName="second"
-                  autocomplete="new-password"
-                  placeholder="Confirmez votre mot de passe"
-                  class="w-full rounded-lg border border-slate-300 px-4 py-3 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                <app-password-input
+                    [control]="passwordConfirmationControl"
+                    inputId="password-second"
+                    autocomplete="new-password"
+                    placeholder="Confirmez votre mot de passe"
+                    inputClass="rounded-lg border border-slate-300
+                                pl-4 py-3 outline-none
+                                focus:border-blue-500
+                                focus:ring-2 focus:ring-blue-500/20"
                 />
                 <p class="mt-2 text-xs text-slate-500">
                     8 caractères minimum.

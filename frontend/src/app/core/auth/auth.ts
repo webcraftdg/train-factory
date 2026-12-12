@@ -20,7 +20,8 @@ export class Auth {
     login(email: string, password: string) {
       return this.http.post<LoginResponse>(
         Api.AUTHENTICATION,
-        { email, password }
+        { email, password },
+        { withCredentials: true }
       ).pipe(
         tap(response => {
             sessionStorage.setItem('access_token', response.token);

@@ -17,7 +17,7 @@
         }
 
         @if (session(); as item) {
-            @if (permissions.canEditSession()) {
+            @if (permissions.canEditSession() && item.canEdit) {
                 <a [routerLink]="['/seances', item.id, 'modifier']"
                    class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
                     Modifier la séance

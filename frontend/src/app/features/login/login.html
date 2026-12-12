@@ -75,14 +75,16 @@
               Mot de passe
             </label>
 
-            <input
-              id="password"
-              type="password"
-              formControlName="password"
-              autocomplete="current-password"
-              placeholder="Votre mot de passe"
-              class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-            />
+            <app-password-input
+                  [control]="passwordControl"
+                  inputId="password"
+                  autocomplete="current-password"
+                  placeholder="Votre mot de passe"
+                  inputClass="rounded-lg border border-slate-300
+                              pl-4 py-3 outline-none
+                              focus:border-blue-500
+                              focus:ring-2 focus:ring-blue-500/20"
+                  />
           </div>
 
           @if (errorMessage()) {
