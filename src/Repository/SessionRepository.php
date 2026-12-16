@@ -56,8 +56,9 @@ class SessionRepository extends OrganizationResourceRepository
         $queryBuilder = $this->prepareQueryBuilder();
         $queryBuilder->innerJoin('s.blocks', 'b');
         $queryBuilder->innerJoin('b.activities', 'a');
-        $queryBuilder->innerJoin('a.exercises', 'e')
-         ->addSelect('b', 'a', 'e');
+        $queryBuilder->innerJoin('a.activityExercises', 'ae');
+        $queryBuilder->innerJoin('ae.exercise', 'e');
+        $queryBuilder->addSelect('b', 'a', 'ae', 'e');
         return $queryBuilder;
     }
 
