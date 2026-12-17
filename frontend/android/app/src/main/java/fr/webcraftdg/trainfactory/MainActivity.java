@@ -16,4 +16,10 @@ public class MainActivity extends BridgeActivity {
             true
         );
     }
+
+    @Override
+    public void onPause() {
+      CookieManager.getInstance().flush();
+      super.onPause();
+    }
 }
