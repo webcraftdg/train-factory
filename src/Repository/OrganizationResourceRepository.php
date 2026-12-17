@@ -5,7 +5,6 @@ namespace App\Repository;
 use App\Entity\User;
 use App\Enum\Visibility;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\ORM\Query\Expr\Orx;
 use Doctrine\ORM\QueryBuilder;
 
 abstract class OrganizationResourceRepository extends ServiceEntityRepository

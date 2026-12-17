@@ -1,6 +1,12 @@
 CHANGELOG
 =========
 
+Release v2.4.0 17/12/2026 <davidg@webcraftdg.fr>
+------------------------------------------------
+
+* Fix Exercises order
+* Fix APK connxion persistance 
+
 Release v2.3.0 12/12/2026 <davidg@webcraftdg.fr>
 ------------------------------------------------
 
