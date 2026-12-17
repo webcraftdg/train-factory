@@ -113,12 +113,19 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Groups(['user:list', 'user:detail'])]
     private ?bool $active = true;
 
+    /**
+     * @var Collection<int, SessionPlanning>
+     */
+    #[ORM\OneToMany(targetEntity: SessionPlanning::class, mappedBy: 'user')]
+    private Collection $sessionPlannings;
+
     public function __construct()
     {
         $this->sessions = new ArrayCollection();
         $this->blocks = new ArrayCollection();
         $this->activities = new ArrayCollection();
         $this->exercises = new ArrayCollection();
+        $this->sessionPlannings = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -424,5 +431,35 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getState(): ?ActiveState
     {
         return ($this->isActive() === true) ? ActiveState::ACTIVE : ActiveState::DESACTIVER;
+    }
+
+    /**
+     * @return Collection<int, SessionPlanning>
+     */
+    public function getSessionPlannings(): Collection
+    {
+        return $this->sessionPlannings;
+    }
+
+    public function addSessionPlanning(SessionPlanning $sessionPlanning): static
+    {
+        if (!$this->sessionPlannings->contains($sessionPlanning)) {
+            $this->sessionPlannings->add($sessionPlanning);
+            $sessionPlanning->setUser($this);
+        }
+
+        return $this;
+    }
+
+    public function removeSessionPlanning(SessionPlanning $sessionPlanning): static
+    {
+        if ($this->sessionPlannings->removeElement($sessionPlanning)) {
+            // set the owning side to null (unless already changed)
+            if ($sessionPlanning->getUser() === $this) {
+                $sessionPlanning->setUser(null);
+            }
+        }
+
+        return $this;
     }
 }

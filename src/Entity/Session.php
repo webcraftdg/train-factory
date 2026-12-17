@@ -54,7 +54,7 @@ class Session implements OrganizationRessourceInterface
     #[Groups(['session:detail', 'session:list'])]
     private Collection $blocks;
 
-    #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTime $dateArchived = null;
 
     #[ORM\Column]
@@ -73,6 +73,12 @@ class Session implements OrganizationRessourceInterface
     #[ORM\ManyToOne(inversedBy: 'sessions')]
     #[ORM\JoinColumn(nullable: false)]
     private ?User $user = null;
+
+    /**
+     * @var Collection<int, SessionPlanning>
+     */
+    #[ORM\OneToMany(targetEntity: SessionPlanning::class, mappedBy: 'session')]
+    private Collection $sessionPlannings;
 
     #[ORM\PrePersist]
     #[ORM\PreUpdate]
@@ -100,6 +106,7 @@ class Session implements OrganizationRessourceInterface
     public function __construct()
     {
         $this->blocks = new ArrayCollection();
+        $this->sessionPlannings = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -290,5 +297,35 @@ class Session implements OrganizationRessourceInterface
     public function getOrganization(): ?Organization
     {
         return $this->getUser()->getOrganization();
+    }
+
+    /**
+     * @return Collection<int, SessionPlanning>
+     */
+    public function getSessionPlannings(): Collection
+    {
+        return $this->sessionPlannings;
+    }
+
+    public function addSessionPlanning(SessionPlanning $sessionPlanning): static
+    {
+        if (!$this->sessionPlannings->contains($sessionPlanning)) {
+            $this->sessionPlannings->add($sessionPlanning);
+            $sessionPlanning->setSession($this);
+        }
+
+        return $this;
+    }
+
+    public function removeSessionPlanning(SessionPlanning $sessionPlanning): static
+    {
+        if ($this->sessionPlannings->removeElement($sessionPlanning)) {
+            // set the owning side to null (unless already changed)
+            if ($sessionPlanning->getSession() === $this) {
+                $sessionPlanning->setSession(null);
+            }
+        }
+
+        return $this;
     }
 }

@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}New SessionPlanning{% endblock %}
+
+{% block body %}
+    <h1>Create new SessionPlanning</h1>
+
+    {{ include('session_planning/_form.html.twig') }}
+
+    <a href="{{ path('app_session_planning_index') }}">back to list</a>
+{% endblock %}

@@ -16,7 +16,8 @@ class SessionRepository extends OrganizationResourceRepository
 {
     public function __construct(
         ManagerRegistry $registry,
-        private ParamsQueryResolver $paramsQueryResolver)
+        private ParamsQueryResolver $paramsQueryResolver
+        )
     {
         parent::__construct($registry, Session::class);
     }
