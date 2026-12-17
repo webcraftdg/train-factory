@@ -33,10 +33,10 @@ final class SessionPlanningController extends AbstractController
     }
 
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, #[CurrentUser] User $user): Response
     {
         $sessionPlanning = new SessionPlanning();
-        $form = $this->createForm(SessionPlanningType::class, $sessionPlanning);
+        $form = $this->createForm(SessionPlanningType::class, $sessionPlanning, ['user' => $user]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

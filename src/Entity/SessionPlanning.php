@@ -4,12 +4,14 @@ namespace App\Entity;
 
 use App\Enum\Visibility;
 use App\Repository\SessionPlanningRepository;
+use DateTime;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 #[ORM\Entity(repositoryClass: SessionPlanningRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class SessionPlanning
 {
     #[ORM\Id]
@@ -21,11 +23,13 @@ class SessionPlanning
     #[ORM\ManyToOne(inversedBy: 'sessionPlannings')]
     #[ORM\JoinColumn(nullable: false)]
     #[NotBlank(groups:['sessionPlanning:create', 'sessionPlanning:update'])]
+    #[Groups(['sessionPlanning:detail', 'sessionPlanning:list', 'session:detail', 'session:list'])]
     private ?Session $session = null;
 
     #[ORM\ManyToOne(inversedBy: 'sessionPlannings')]
     #[ORM\JoinColumn(nullable: false)]
     #[NotBlank(groups:['sessionPlanning:create', 'sessionPlanning:update'])]
+    #[Groups(['sessionPlanning:detail', 'sessionPlanning:list', 'session:detail', 'session:list'])]
     private ?User $user = null;
 
     #[ORM\Column(enumType: Visibility::class)]
@@ -33,10 +37,32 @@ class SessionPlanning
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
     #[NotBlank(groups:['sessionPlanning:create', 'sessionPlanning:update'])]
+    #[Groups(['sessionPlanning:detail', 'sessionPlanning:list', 'session:detail', 'session:list'])]
     private ?\DateTime $date = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $comment = null;
+
+    #[ORM\Column]
+    #[Groups(['sessionPlanning:detail', 'sessionPlanning:list', 'session:detail', 'session:list'])]
+    private ?\DateTime $dateCreate = null;
+
+    #[ORM\Column]
+    #[Groups(['sessionPlanning:detail', 'sessionPlanning:list', 'session:detail', 'session:list'])]
+    private ?\DateTime $dateUpdate = null;
+
+    #[ORM\PrePersist]
+    #[ORM\PreUpdate]
+    public function updateTimestamp(): void
+    {
+        $this->dateUpdate = new DateTime();
+    }
+
+    #[ORM\PrePersist]
+    public function createTimestamp(): void
+    {
+        $this->dateCreate = new DateTime();
+    }
 
     public function getId(): ?int
     {
@@ -99,6 +125,30 @@ class SessionPlanning
     public function setComment(?string $comment): static
     {
         $this->comment = $comment;
+
+        return $this;
+    }
+
+    public function getDateCreate(): ?\DateTime
+    {
+        return $this->dateCreate;
+    }
+
+    public function setDateCreate(\DateTime $dateCreate): static
+    {
+        $this->dateCreate = $dateCreate;
+
+        return $this;
+    }
+
+    public function getDateUpdate(): ?\DateTime
+    {
+        return $this->dateUpdate;
+    }
+
+    public function setDateUpdate(\DateTime $dateUpdate): static
+    {
+        $this->dateUpdate = $dateUpdate;
 
         return $this;
     }

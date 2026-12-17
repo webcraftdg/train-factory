@@ -189,7 +189,7 @@ class Exercise implements OrganizationRessourceInterface
 
     public function addActivity(Activity $activity): static
     {
-        $activity->addExercise($this);
+        $activity->addExercise($this, 0);
 
         return $this;
     }

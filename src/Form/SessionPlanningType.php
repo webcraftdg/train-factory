@@ -11,7 +11,9 @@ use App\Repository\UserRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -25,28 +27,35 @@ class SessionPlanningType extends AbstractType
 
         $user = $options['user'] ?? null;
         $builder
-            ->add('visibility', )
             ->add('visibility', EnumType::class, [
                 'class' => Visibility::class,
+                'label' => 'Visibilité',
                 'multiple' => false,
                 'expanded' => false,
                 'choices' => $isSuperAdmin  ? Visibility::cases() : [Visibility::PRIVATE, Visibility::ORGANIZATION],
-            ])->add('date', null, [
-                'widget' => 'single_text'
-            ])
-            ->add('comment')
+            ])->add('date', DateType::class,
+            [
+                'label' => 'Date',
+                'widget' => 'single_text',
+                'input' => 'datetime_immutable',
+                'attr' => [
+                    'data-controller' => 'datepicker'
+                ],
+
+            ])->add('comment', TextareaType::class, ['label' => 'Commentaire'])
             ->add('session', EntityType::class, [
                 'class' => Session::class,
                 'label'  => 'Choix de la Séance',
+                'placeholder' => 'Sélectionner une séance',
                 'choice_label' => fn (Session $session): string => (string) $session,
                 'query_builder' => function (SessionRepository $repository) use ($user){
                         return $repository->createQueryFindWithConditions($user);
                 },
-                'multiple' => true,
+                'multiple' => false,
                 'expanded' => false,
-                'required' => false,
+                'required' => true,
                 'by_reference' => false,
-            ])
+            ])/*
             ->add('user', EntityType::class, [
                 'class' => User::class,
                 'label'  => 'Choix d\'un utilisateur',
@@ -58,7 +67,7 @@ class SessionPlanningType extends AbstractType
                 'expanded' => false,
                 'required' => false,
                 'by_reference' => false,
-            ])
+            ])*/
         ;
     }
 
