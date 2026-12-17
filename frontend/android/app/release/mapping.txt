@@ -3,8 +3,8 @@
 # min_api: 26
 # common_typos_disable
 # {"id":"com.android.tools.r8.mapping","version":"2.2"}
-# pg_map_id: 69638145925d50a6c8f9b25fa3a9b70a22f9df3f022f120460ca2be092024c3e
-# pg_map_hash: SHA-256 69638145925d50a6c8f9b25fa3a9b70a22f9df3f022f120460ca2be092024c3e
+# pg_map_id: c938507dab85184e03b3d997a88394dd5780264fb747822b8196546cc53b3855
+# pg_map_hash: SHA-256 c938507dab85184e03b3d997a88394dd5780264fb747822b8196546cc53b3855
 _COROUTINE.ArtificialStackFrames -> R8$$REMOVED$$CLASS$$0:
 # {"id":"sourceFile","fileName":"CoroutineDebugging.kt"}
 _COROUTINE.ArtificialStackFramesUnsafe -> s5:
@@ -52240,6 +52240,19 @@ fr.webcraftdg.trainfactory.MainActivity -> fr.webcraftdg.trainfactory.MainActivi
     259:269:void com.getcapacitor.BridgeActivity.load():51:51 -> n
     259:269:void com.getcapacitor.BridgeActivity.onCreate(android.os.Bundle):42 -> n
     270:273:void com.getcapacitor.BridgeActivity.onCreate(android.os.Bundle):30:30 -> n
+    1:3:void com.getcapacitor.BridgeActivity.onPause():105:105 -> o
+    4:7:void com.getcapacitor.BridgeActivity.onPause():106:106 -> o
+    8:9:void com.getcapacitor.Bridge.onPause():1266:1266 -> o
+    8:9:void com.getcapacitor.BridgeActivity.onPause():107 -> o
+    10:29:void com.getcapacitor.Bridge.onPause():1266:1266 -> o
+    10:29:void com.getcapacitor.BridgeActivity.onPause():107 -> o
+    30:31:com.getcapacitor.Plugin com.getcapacitor.PluginHandle.getInstance():70:70 -> o
+    30:31:void com.getcapacitor.Bridge.onPause():1267 -> o
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    30:31:void com.getcapacitor.BridgeActivity.onPause():107 -> o
+    32:35:void com.getcapacitor.Bridge.onPause():1267:1267 -> o
+    32:35:void com.getcapacitor.BridgeActivity.onPause():107 -> o
+    36:41:void com.getcapacitor.BridgeActivity.onPause():108:108 -> o
     1:5:void com.getcapacitor.BridgeActivity.onActivityResult(int,int,android.content.Intent):188:188 -> onActivityResult
     6:11:boolean com.getcapacitor.Bridge.onActivityResult(int,int,android.content.Intent):1196:1196 -> onActivityResult
     6:11:void com.getcapacitor.BridgeActivity.onActivityResult(int,int,android.content.Intent):192 -> onActivityResult
@@ -52483,19 +52496,8 @@ fr.webcraftdg.trainfactory.MainActivity -> fr.webcraftdg.trainfactory.MainActivi
     30:31:void com.getcapacitor.BridgeActivity.onNewIntent(android.content.Intent):205 -> onNewIntent
     32:36:void com.getcapacitor.Bridge.onNewIntent(android.content.Intent):1221:1221 -> onNewIntent
     32:36:void com.getcapacitor.BridgeActivity.onNewIntent(android.content.Intent):205 -> onNewIntent
-    1:3:void com.getcapacitor.BridgeActivity.onPause():105:105 -> onPause
-    4:7:void com.getcapacitor.BridgeActivity.onPause():106:106 -> onPause
-    8:9:void com.getcapacitor.Bridge.onPause():1266:1266 -> onPause
-    8:9:void com.getcapacitor.BridgeActivity.onPause():107 -> onPause
-    10:29:void com.getcapacitor.Bridge.onPause():1266:1266 -> onPause
-    10:29:void com.getcapacitor.BridgeActivity.onPause():107 -> onPause
-    30:31:com.getcapacitor.Plugin com.getcapacitor.PluginHandle.getInstance():70:70 -> onPause
-    30:31:void com.getcapacitor.Bridge.onPause():1267 -> onPause
-      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
-    30:31:void com.getcapacitor.BridgeActivity.onPause():107 -> onPause
-    32:35:void com.getcapacitor.Bridge.onPause():1267:1267 -> onPause
-    32:35:void com.getcapacitor.BridgeActivity.onPause():107 -> onPause
-    36:41:void com.getcapacitor.BridgeActivity.onPause():108:108 -> onPause
+    1:7:void onPause():22:22 -> onPause
+    8:11:void onPause():23:23 -> onPause
     1:5:void com.getcapacitor.BridgeActivity.onRequestPermissionsResult(int,java.lang.String[],int[]):161:161 -> onRequestPermissionsResult
     6:12:boolean com.getcapacitor.Bridge.onRequestPermissionsResult(int,java.lang.String[],int[]):1053:1053 -> onRequestPermissionsResult
     6:12:void com.getcapacitor.BridgeActivity.onRequestPermissionsResult(int,java.lang.String[],int[]):165 -> onRequestPermissionsResult

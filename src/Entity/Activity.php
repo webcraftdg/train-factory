@@ -4,6 +4,7 @@ namespace App\Entity;
 
 use App\Enum\Visibility;
 use App\Interface\OrganizationRessourceInterface;
+use App\Repository\ActivityExerciceRepository;
 use App\Repository\ActivityRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -56,11 +57,16 @@ class Activity implements OrganizationRessourceInterface
     private ?string $duration = '';
 
     /**
-     * @var Collection<int, Exercise>
+     * @var Collection<int, ActivityExercise>
      */
-    #[ORM\ManyToMany(targetEntity: Exercise::class, inversedBy: 'activities')]
-    #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
-    private Collection $exercises;
+    #[ORM\OneToMany(
+        targetEntity: ActivityExercise::class,
+        mappedBy: 'activity',
+        cascade: ['persist', 'remove'],
+        orphanRemoval: true
+    )]
+    #[ORM\OrderBy(['position' => 'ASC'])]
+    private Collection $activityExercises;
 
     #[ORM\Column(nullable: true)]
     private ?\DateTime $dateArchived = null;
@@ -129,7 +135,7 @@ class Activity implements OrganizationRessourceInterface
 
     public function __construct()
     {
-        $this->exercises = new ArrayCollection();
+        $this->activityExercises = new ArrayCollection();
         $this->blocks = new ArrayCollection();
     }
 
@@ -198,46 +204,87 @@ class Activity implements OrganizationRessourceInterface
         return $this;
     }
 
+   /**
+     * @return Collection<int, ActivityExercise>
+     */
+    public function getActivityExercises(): Collection
+    {
+        return $this->activityExercises;
+    }
+
     /**
      * @return Collection<int, Exercise>
      */
     public function getExercises(): Collection
     {
-        return $this->exercises;
+        return new ArrayCollection($this->getOrderedExercises());
     }
 
-    #[Groups(['session:detail', 'block:detail', 'activity:detail'])]
+    #[Groups([
+        'activity:detail',
+        'activity:list',
+        'block:detail',
+        'block:list',
+        'session:detail',
+        'session:list'
+    ])]
     #[SerializedName('exercises')]
     public function getSerializedExercises(): array
     {
-        return $this->exercises->getValues();
+        return $this->getOrderedExercises();
     }
 
     public function getOrderedExercises(): array
     {
-        $exercises = $this->exercises->toArray();
-        $order = array_flip($this->exerciseOrder ?? []);
+        $relations = $this->activityExercises->getValues();
 
-        usort($exercises, static function (Exercise $a, Exercise $b) use ($order): int {
-            return ($order[$a->getId()] ?? PHP_INT_MAX) <=> ($order[$b->getId()] ?? PHP_INT_MAX);
-        });
+        usort(
+            $relations,
+            static fn (ActivityExercise $a, ActivityExercise $b): int =>
+                $a->getPosition() <=> $b->getPosition()
+        );
 
-        return $exercises;
+        return array_map(
+            static fn (ActivityExercise $relation): Exercise =>
+                $relation->getExercise(),
+            $relations
+        );
     }
 
-    public function addExercise(Exercise $exercise): static
+    public function addExercise(
+        Exercise $exercise,
+        int $position
+    ): static
     {
-        if (!$this->exercises->contains($exercise)) {
-            $this->exercises->add($exercise);
+        $relation = $this->activityExercises->findFirst(
+            static fn ($key, ActivityExercise $relation): bool =>
+                $relation->getExercise() === $exercise
+        );
+
+        if ($relation === null) {
+            $relation = new ActivityExercise();
+            $relation->setActivity($this);
+            $relation->setExercise($exercise);
+
+            $this->activityExercises->add($relation);
+            $exercise->getActivityExercises()->add($relation);
         }
+
+        $relation->setPosition($position);
 
         return $this;
     }
 
     public function removeExercise(Exercise $exercise): static
     {
-        $this->exercises->removeElement($exercise);
+        foreach ($this->activityExercises as $relation) {
+            if ($relation->getExercise() === $exercise) {
+                $this->activityExercises->removeElement($relation);
+                $exercise->getActivityExercises()->removeElement($relation);
 
+                break;
+            }
+        }
         return $this;
     }
 

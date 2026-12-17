@@ -36,9 +36,7 @@ final class ExerciseResolver
     public function resolve(array $data, Activity $entity, int $activityIndex = 0, bool $clone = false, bool $syncRelations = false): ErrorResolver
     {
         $errors = [];
-        if ($syncRelations === true) {
-            $entity->removeAllExercises();
-        }
+        $resolvedExercises = [];
         foreach($data as $index => $item) {
 
             $id = ($item['id']) ?? null;
@@ -62,7 +60,8 @@ final class ExerciseResolver
                     continue;
                 }
                 if($clone === true) {
-                    $entity->addExercise($exercise);
+                    $entity->addExercise($exercise, $index);
+                    $resolvedExercises[] = $exercise;
                     continue;
                 }
                 //Check VIEW
@@ -80,7 +79,8 @@ final class ExerciseResolver
                     entity: $exercise,
                     permission: ResourceVoter::EDIT
                 ) === false) {
-                    $entity->addExercise($exercise);
+                    $entity->addExercise($exercise, $index);
+                    $resolvedExercises[] = $exercise;
                     continue;
                 }
 
@@ -106,7 +106,16 @@ final class ExerciseResolver
                     ];
                 }
             } else {
-                $entity->addExercise($exercise);
+                $entity->addExercise($exercise, $index);
+                $resolvedExercises[] = $exercise;
+            }
+        }
+        //remove old Relation
+        if ($syncRelations === true && $errors === []) {
+            foreach ($entity->getExercises() as $exercise) {
+                if (in_array($exercise, $resolvedExercises, true) === false) {
+                    $entity->removeExercise($exercise);
+                }
             }
         }
         return new ErrorResolver($entity, $errors);

@@ -60,8 +60,6 @@ class Exercise implements OrganizationRessourceInterface
     ])]
     private ?string $description = null;
 
-    #[ORM\Column]
-    private ?int $position = null;
 
     #[ORM\Column]
     private ?\DateTime $dateCreate = null;
@@ -70,10 +68,13 @@ class Exercise implements OrganizationRessourceInterface
     private ?\DateTime $dateUpdate = null;
 
     /**
-     * @var Collection<int, Activity>
+     * @var Collection<int, ActivityExercise>
      */
-    #[ORM\ManyToMany(targetEntity: Activity::class, mappedBy: 'exercises')]
-    private Collection $activities;
+    #[ORM\OneToMany(
+        targetEntity: ActivityExercise::class,
+        mappedBy: 'exercise'
+    )]
+    private Collection $activityExercises;
 
     #[ORM\Column(nullable: true)]
     private ?\DateTime $dateArchived = null;
@@ -108,16 +109,10 @@ class Exercise implements OrganizationRessourceInterface
     {
         $this->dateCreate = new DateTime();
     }
-    #[ORM\PrePersist]
-    #[ORM\PreUpdate]
-    public function createPosition(): void
-    {
-        $this->position = ($this->position) ?? 0;
-    }
 
     public function __construct()
     {
-        $this->activities = new ArrayCollection();
+        $this->activityExercises = new ArrayCollection();
     }
     public function getId(): ?int
     {
@@ -148,17 +143,6 @@ class Exercise implements OrganizationRessourceInterface
         return $this;
     }
 
-    public function getPosition(): ?int
-    {
-        return $this->position;
-    }
-
-    public function setPosition(int $position): static
-    {
-        $this->position = $position;
-
-        return $this;
-    }
 
     public function getDateCreate(): ?\DateTime
     {
@@ -185,28 +169,34 @@ class Exercise implements OrganizationRessourceInterface
     }
 
     /**
+     * @return Collection<int, ActivityExercise>
+     */
+    public function getActivityExercises(): Collection
+    {
+        return $this->activityExercises;
+    }
+
+    /**
      * @return Collection<int, Activity>
      */
     public function getActivities(): Collection
     {
-        return $this->activities;
+        return $this->activityExercises->map(
+            static fn (ActivityExercise $relation): Activity =>
+                $relation->getActivity()
+        );
     }
 
     public function addActivity(Activity $activity): static
     {
-        if (!$this->activities->contains($activity)) {
-            $this->activities->add($activity);
-            $activity->addExercise($this);
-        }
+        $activity->addExercise($this);
 
         return $this;
     }
 
     public function removeActivity(Activity $activity): static
     {
-        if ($this->activities->removeElement($activity)) {
-            $activity->removeExercise($this);
-        }
+        $activity->removeExercise($this);
 
         return $this;
     }
