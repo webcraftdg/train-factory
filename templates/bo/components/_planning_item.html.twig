@@ -3,6 +3,12 @@
                 border border-slate-200 bg-white
                 shadow-sm transition-shadow
                 open:shadow-md"
+    data-controller="delete"
+    data-delete-delete-url-value="{{ path('bo_session_planning_delete', {id: session_planning.id}) }}"
+    data-delete-context-name-value="{{ session_planning.date|date('d/m/Y') ~ ' -séance : ' ~ session_planning.session.name}}"
+    data-delete-csrf-value="{{ csrf_token('delete-session_planning-' ~ session_planning.id) }}"
+    id="session_planning_{{ session_planning.id }}"
+
                 >
 
     {# Version réduite #}
@@ -20,7 +26,7 @@
 
                     <h2 class="text-base font-semibold
                                text-slate-900">
-                        {{ session_planning.date | date}}
+                        {{ session_planning.date|date('d/m/Y')}}
                     </h2>
 
                     {% if session_planning.session %}
@@ -37,7 +43,7 @@
                     <p class="mt-2 line-clamp-2 text-sm
                               leading-6 text-slate-600
                               group-open:hidden">
-                        {{ activity.comment }}
+                        {{ session_planning.comment }}
                     </p>
                 {% endif %}
 
@@ -46,8 +52,10 @@
             <div class="flex shrink-0 items-center gap-2
                         text-sm font-medium text-blue-600">
                  <a href="{{ path('bo_session_planning_edit', {id: session_planning.id}) }}"
-                    aria-label="Modifier {{ session_planning.date }}"
-                    title="Modifier {{ session_planning.date }}"
+                    data-turbo-prefetch="false"
+                    data-turbo-frame="_top"
+                    aria-label="Modifier {{ session_planning.date|date('d/m/Y') }}"
+                    title="Modifier {{ session_planning.date|date('d/m/Y') }}"
                     onclick="event.stopPropagation()"
                     class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-blue-600 transition-colors hover:bg-blue-50">
 
@@ -58,19 +66,22 @@
                     </span>
                 </a>
                 {% if (is_granted('ROLE_ADMIN')) %}
-                    <a href="{{ path('session_planning_delete', {id: session_planning.id}) }}"
+                    <button
                         data-turbo-prefetch="false"
-                        aria-label="Supprimer {{ session_planning.date }}"
-                        title="Supprimer {{ session_planning.date }}"
-                        class="inline-flex min-h-10 items-center gap-2
-                                rounded-lg px-3 py-2 font-medium
-                                text-orange-600 hover:bg-orange-50">
+                        data-turbo-frame="_top"
+                        data-action="click->delete#confirmDelete"
+                        aria-label="Supprimer {{ session_planning.date|date('d/m/Y') }}"
+                        title="Supprimer {{ session_planning.date|date('d/m/Y') }}"
+                        class="inline-flex items-center justify-center
+                            rounded-lg
+                            px-3 py-2 text-red-700
+                            hover:bg-red-50">
                         <span data-controller="svg"
                             data-svg-name-value="trash"
                             class="inline-flex  items-center justify-center"
                             aria-hidden="true">
                         </span>
-                    </a>
+                    </button>
                 {% endif %}
 
 
@@ -132,7 +143,7 @@
                 {% if session_planning.session %}
 
                     <div class="space-y-3">
-                        {{ session_planning.seesion.name }}
+                        {{ session_planning.session.name }}
                     </div>
                 {% endif %}
 

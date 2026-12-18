@@ -12,11 +12,15 @@ import * as Turbo from '@hotwired/turbo';
 export default class extends Controller {
 
     static values = {
-        contextName:String
+        contextName:String,
+        textWarning:String,
     }
 
    confirmDelete(event) {
-        if (!confirm('Attention, cet élément sera archivé : '+this.contextNameValue+' !')) {
+        if(!this.textWarningValue) {
+            this.textWarningValue = 'Attention, cet élément sera archivé : ';
+        }
+        if (!confirm(this.textWarningValue+this.contextNameValue+' !')) {
                 event.preventDefault();
         }
     }

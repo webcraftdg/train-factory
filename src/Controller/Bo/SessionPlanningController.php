@@ -2,6 +2,7 @@
 
 namespace App\Controller\Bo;
 
+use App\Attribute\PageTitle;
 use App\Entity\SessionPlanning;
 use App\Entity\User;
 use App\Form\SessionPlanningType;
@@ -20,11 +21,17 @@ final class SessionPlanningController extends AbstractController
 {
 
     public function __construct(
-        private SessionPlanningRepository $repository
+        private SessionPlanningRepository $repository,
+        private EntityManagerInterface $entityManager
     )
     {
     }
+
     #[Route(name: 'index', methods: ['GET'])]
+    #[PageTitle(
+        title:'Liste de la plannification',
+        section:'Plannification'
+    )]
     public function index(#[CurrentUser] User $user): Response
     {
         return $this->render('bo/session_planning/index.html.twig', [
@@ -33,15 +40,22 @@ final class SessionPlanningController extends AbstractController
     }
 
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager, #[CurrentUser] User $user): Response
+    #[PageTitle(
+        title:'Créer une plannification',
+        section:'Plannification'
+    )]
+    public function new(Request $request, #[CurrentUser] User $user): Response
     {
         $sessionPlanning = new SessionPlanning();
-        $form = $this->createForm(SessionPlanningType::class, $sessionPlanning, ['user' => $user]);
+        $form = $this->createForm(SessionPlanningType::class, $sessionPlanning, [
+            'user' => $user,
+            'validation_groups' => ['sessionPlanning:create']
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->persist($sessionPlanning);
-            $entityManager->flush();
+            $this->entityManager->persist($sessionPlanning);
+            $this->entityManager->flush();
 
             return $this->redirectToRoute('bo_session_planning_index', [], Response::HTTP_SEE_OTHER);
         }
@@ -52,40 +66,48 @@ final class SessionPlanningController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'show', methods: ['GET'])]
-    public function show(SessionPlanning $sessionPlanning): Response
-    {
-        return $this->render('session_planning/show.html.twig', [
-            'session_planning' => $sessionPlanning,
-        ]);
-    }
-
     #[Route('/{id}/edit', name: 'edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, SessionPlanning $sessionPlanning, EntityManagerInterface $entityManager): Response
+    #[PageTitle(
+        title:'Editer une plannification',
+        section:'Plannification'
+    )]
+    public function edit(Request $request, SessionPlanning $sessionPlanning, #[CurrentUser] User $user): Response
     {
-        $form = $this->createForm(SessionPlanningType::class, $sessionPlanning);
+        $form = $this->createForm(
+            SessionPlanningType::class,
+            $sessionPlanning,
+            [
+                'user' => $user,
+                'validation_groups' => ['sessionPlanning:update']
+            ]
+        );
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->flush();
+            $this->entityManager->flush();
 
             return $this->redirectToRoute('bo_session_planning_index', [], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('session_planning/edit.html.twig', [
+        return $this->render('bo/session_planning/edit.html.twig', [
             'session_planning' => $sessionPlanning,
             'form' => $form,
         ]);
     }
 
-    #[Route('/{id}', name: 'delete', methods: ['POST'])]
+    #[Route('/{id}/supprimer', name: 'delete', methods: ['DELETE'])]
     public function delete(Request $request, SessionPlanning $sessionPlanning, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('delete'.$sessionPlanning->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($sessionPlanning);
-            $entityManager->flush();
+        if (!$this->isCsrfTokenValid(
+            'delete-session_planning-'.$sessionPlanning->getId(),
+            $request->getPayload()->getString('_token')
+        )) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
         }
 
-        return $this->redirectToRoute('bo_session_planning_index', [], Response::HTTP_SEE_OTHER);
+        $entityManager->remove($sessionPlanning);
+        $entityManager->flush();
+
+        return new Response(null, Response::HTTP_NO_CONTENT);
     }
 }

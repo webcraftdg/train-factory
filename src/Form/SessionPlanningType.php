@@ -7,7 +7,6 @@ use App\Entity\SessionPlanning;
 use App\Entity\User;
 use App\Enum\Visibility;
 use App\Repository\SessionRepository;
-use App\Repository\UserRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
@@ -53,8 +52,7 @@ class SessionPlanningType extends AbstractType
                 },
                 'multiple' => false,
                 'expanded' => false,
-                'required' => true,
-                'by_reference' => false,
+                'required' => true
             ])/*
             ->add('user', EntityType::class, [
                 'class' => User::class,

@@ -3,8 +3,10 @@
 namespace App\Entity;
 
 use App\Enum\Visibility;
+use App\Interface\OrganizationRessourceInterface;
 use App\Repository\SessionPlanningRepository;
 use DateTime;
+use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -12,7 +14,7 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 
 #[ORM\Entity(repositoryClass: SessionPlanningRepository::class)]
 #[ORM\HasLifecycleCallbacks]
-class SessionPlanning
+class SessionPlanning implements OrganizationRessourceInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -28,7 +30,6 @@ class SessionPlanning
 
     #[ORM\ManyToOne(inversedBy: 'sessionPlannings')]
     #[ORM\JoinColumn(nullable: false)]
-    #[NotBlank(groups:['sessionPlanning:create', 'sessionPlanning:update'])]
     #[Groups(['sessionPlanning:detail', 'sessionPlanning:list', 'session:detail', 'session:list'])]
     private ?User $user = null;
 
@@ -38,7 +39,7 @@ class SessionPlanning
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
     #[NotBlank(groups:['sessionPlanning:create', 'sessionPlanning:update'])]
     #[Groups(['sessionPlanning:detail', 'sessionPlanning:list', 'session:detail', 'session:list'])]
-    private ?\DateTime $date = null;
+    private ?DateTimeImmutable $date = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $comment = null;
@@ -93,7 +94,7 @@ class SessionPlanning
         return $this;
     }
 
-    public function getVisibility(): ?Visibility
+    public function getVisibility(): Visibility
     {
         return $this->visibility;
     }
@@ -105,12 +106,12 @@ class SessionPlanning
         return $this;
     }
 
-    public function getDate(): ?\DateTime
+    public function getDate(): ?DateTimeImmutable
     {
         return $this->date;
     }
 
-    public function setDate(\DateTime $date): static
+    public function setDate(DateTimeImmutable $date): static
     {
         $this->date = $date;
 
@@ -151,5 +152,10 @@ class SessionPlanning
         $this->dateUpdate = $dateUpdate;
 
         return $this;
+    }
+
+    public function getOrganization(): ?Organization
+    {
+        return $this->getUser()->getOrganization();
     }
 }
