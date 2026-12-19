@@ -42,6 +42,7 @@ class SessionPlanning implements OrganizationRessourceInterface
     private ?DateTimeImmutable $date = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Groups(['sessionPlanning:detail', 'sessionPlanning:list', 'session:detail', 'session:list'])]
     private ?string $comment = null;
 
     #[ORM\Column]

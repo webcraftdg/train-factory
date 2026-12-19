@@ -35,6 +35,15 @@
         >
           Séances
         </a>
+        <a routerLink="/calendrier"
+          routerLinkActive="bg-blue-600 text-white shadow-sm"
+          class="inline-flex items-center gap-2 rounded-lg
+                px-4 py-2.5 text-sm font-semibold
+                text-slate-300
+                transition-colors duration-200
+                hover:bg-slate-700 hover:text-white cursor-pointer">
+            Calendrier
+        </a>
         @if (canManageUsers()) {
           <a routerLink="/utilisateurs"
             routerLinkActive="bg-slate-700 text-white"
@@ -93,6 +102,7 @@
     <nav class="grid gap-1 border-t border-slate-700 p-3 md:hidden" aria-label="Navigation mobile">
       <a routerLink="/tableau-de-bord" (click)="mobileMenuOpen.set(false)" class="cursor-pointer rounded-lg px-3 py-3 hover:bg-slate-700">Tableau de bord</a>
       <a routerLink="/seances" routerLinkActive="bg-blue-600" (click)="mobileMenuOpen.set(false)" class="cursor-pointer rounded-lg px-3 py-3 hover:bg-slate-700">Séances</a>
+      <a routerLink="/calendrier" routerLinkActive="bg-blue-600" class="fcursor-pointer rounded-lg px-3 py-3 hover:bg-slate-700">Calendrier</a>
       @if (canManageUsers()) {
         <a routerLink="/utilisateurs"
           routerLinkActive="bg-slate-700 text-white"

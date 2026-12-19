@@ -26,12 +26,12 @@ class Session implements OrganizationRessourceInterface
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['session:detail', 'session:list'])]
+    #[Groups(['session:detail', 'session:list', 'sessionPlanning:detail'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
     #[NotBlank(groups:['session:create', 'session:update'])]
-    #[Groups(['session:detail', 'session:list'])]
+    #[Groups(['session:detail', 'session:list', 'sessionPlanning:detail'])]
     private ?string $name = null;
 
     #[ORM\Column(type: Types::TEXT)]

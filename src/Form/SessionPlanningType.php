@@ -53,20 +53,7 @@ class SessionPlanningType extends AbstractType
                 'multiple' => false,
                 'expanded' => false,
                 'required' => true
-            ])/*
-            ->add('user', EntityType::class, [
-                'class' => User::class,
-                'label'  => 'Choix d\'un utilisateur',
-                'choice_label' => fn (User $user): string => (string) $user,
-                'query_builder' => function (UserRepository $repository){
-                        return $repository->createQueryFindWithConditions();
-                },
-                'multiple' => true,
-                'expanded' => false,
-                'required' => false,
-                'by_reference' => false,
-            ])*/
-        ;
+            ]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

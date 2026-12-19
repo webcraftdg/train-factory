@@ -13,6 +13,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use App\Validator\ResourceVisibility;
 
 class ApiExerciseType extends AbstractType
 {
@@ -36,7 +37,7 @@ class ApiExerciseType extends AbstractType
                 'class' => Visibility::class,
                 'multiple' => false,
                 'expanded' => false,
-                'choices' => $isSuperAdmin  ? Visibility::cases() : [Visibility::PRIVATE, Visibility::ORGANIZATION],
+                'choices' => Visibility::cases(), //$isSuperAdmin  ? Visibility::cases() : [Visibility::PRIVATE, Visibility::ORGANIZATION],
             ]);
     }
 
@@ -45,6 +46,11 @@ class ApiExerciseType extends AbstractType
         $resolver->setDefaults([
             'csrf_protection' => false,
             'validation_groups' => ['Default'],
+            'constraints' => [
+                new ResourceVisibility(
+                    entityClass: Exercise::class
+                ),
+            ],
         ]);
     }
 }

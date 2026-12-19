@@ -84,7 +84,7 @@ final class ResourceVoter extends Voter
         $subjectUser = $subject->getUser();
         $subjetOrganization = $subject->getOrganization();
         $subjectVisibility = $subject->getVisibility();
-        if ($subjetOrganization === null && $subjectVisibility === Visibility::GLOBAL && in_array($attribute, [self::VIEW, self::DUPLICATE]) === true) {
+        if ($subjetOrganization === null && $subjectVisibility === Visibility::GLOBAL && in_array($attribute, [self::VIEW]) === true) {
             $success = true;
         } elseif ($subjectVisibility !== Visibility::GLOBAL && $subjetOrganization instanceof Organization && $organization->getId() !== null && $subjetOrganization->getId() === $organization->getId()) {
             if ($this->security->isGranted(User::ROLE_ADMIN) === true || ($subjectUser instanceof User && $subjectUser->getId() !== null && $subjectUser->getId() === $user->getId())) {

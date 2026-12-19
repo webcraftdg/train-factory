@@ -45,7 +45,7 @@ class SessionPlanningRepository extends OrganizationResourceRepository
         $querybuilder = $this->applyVisibility(
             queryBuilder: $querybuilder,
             user:$user,
-            alias:'s'
+            alias:'sp'
         );
         return $querybuilder;
     }
