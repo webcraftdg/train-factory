@@ -1,0 +1,56 @@
+.calendar-day {
+    background-color: #ffffff;
+    color: #334155;
+    transition: background-color 150ms;
+}
+
+.calendar-day.outside-month {
+    background-color: #f8fafc;
+    color: #94a3b8;
+}
+
+.calendar-day.today {
+    border-color: #2563eb;
+    color: #2563eb;
+    font-weight: 700;
+}
+
+.calendar-day.selected-day {
+    background-color: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+}
+
+@media (hover: hover) {
+    .calendar-day:not(.selected-day):hover {
+        background-color: #eff6ff;
+    }
+}
+
+.planning-indicators {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 16px;
+    margin-top: 2px;
+}
+
+.planning-indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    border-radius: 9999px;
+    background-color: #dbeafe;
+    color: #1d4ed8;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.calendar-day.selected-day .planning-indicator {
+    background-color: #ffffff;
+    color: #2563eb;
+}

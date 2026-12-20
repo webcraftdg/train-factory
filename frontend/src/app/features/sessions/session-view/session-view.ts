@@ -15,6 +15,8 @@ export class SessionView implements OnInit {
 
     private readonly route = inject(ActivatedRoute);
     private readonly sessionsService = inject(SessionsService);
+    readonly fromCalendar = this.route.snapshot.queryParamMap.get('from') === 'calendrier';
+    readonly calendarDate = this.route.snapshot.queryParamMap.get('date');
 
     readonly permissions = inject(Permissions);
     readonly session = signal<Session | null>(null);

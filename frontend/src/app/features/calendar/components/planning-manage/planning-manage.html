@@ -1,0 +1,371 @@
+<div class="min-w-0">
+
+    <header class="mb-5 flex items-center justify-between">
+
+        <h2 class="text-xl font-semibold text-slate-900">
+
+            {{ isEditing()
+                ? 'Modifier la planification'
+                : 'Planifier une séance' }}
+
+        </h2>
+
+        <button
+            type="button"
+            (click)="cancel()"
+            [disabled]="saving()"
+            aria-label="Fermer"
+            class="flex min-h-11 min-w-11 items-center
+                   justify-center rounded-lg text-slate-500">
+
+            <svg class="h-6 w-6"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2">
+
+                <path d="M18 6 6 18M6 6l12 12"/>
+
+            </svg>
+
+        </button>
+
+    </header>
+
+    @if (loadError(); as message) {
+
+        <div role="alert"
+             class="mb-4 rounded-lg bg-red-50
+                    p-3 text-sm text-red-700">
+
+            <p>{{ message }}</p>
+
+            <button
+                type="button"
+                (click)="loadSessions()"
+                class="mt-2 min-h-11 rounded-lg
+                       border border-red-300 px-4">
+
+                Réessayer
+
+            </button>
+
+        </div>
+
+    }
+
+    @if (error(); as message) {
+
+        <div role="alert"
+             class="mb-4 rounded-lg bg-red-50
+                    p-3 text-sm text-red-700">
+
+            {{ message }}
+
+        </div>
+
+    }
+
+    <form
+        [formGroup]="form"
+        (ngSubmit)="onSubmit()"
+        class="space-y-5">
+
+        <fieldset
+            [disabled]="saving() || loading() || !!loadError()"
+            class="min-w-0 space-y-5">
+
+            <!-- Date -->
+            <div>
+
+                <label for="planning-date"
+                       class="mb-2 block text-sm font-medium
+                              text-slate-700">
+
+                    Date *
+
+                </label>
+
+                <input
+                    id="planning-date"
+                    type="date"
+                    formControlName="date"
+                    class="min-h-11 w-full min-w-0
+                           rounded-lg border border-slate-300
+                           px-3 py-2 text-base">
+
+                @if (
+                    form.controls.date.touched &&
+                    form.controls.date.invalid
+                ) {
+
+                    <p class="mt-1 text-sm text-red-600">
+
+                        La date est obligatoire.
+
+                    </p>
+
+                }
+
+            </div>
+
+            <!-- Sélection de la séance -->
+            <div>
+
+                <label for="planning-search"
+                       class="mb-2 block text-sm font-medium
+                              text-slate-700">
+
+                    Séance *
+
+                </label>
+
+                @if (selectedSession(); as session) {
+
+                    <div class="mb-3 rounded-lg border
+                                border-blue-200 bg-blue-50 p-3">
+
+                        <p class="text-xs font-medium
+                                  text-blue-600">
+
+                            Séance sélectionnée
+
+                        </p>
+
+                        <p class="mt-1 break-words font-semibold
+                                  text-blue-900">
+
+                            {{ session.name }}
+
+                        </p>
+
+                    </div>
+
+                }
+
+                <input
+                    id="planning-search"
+                    type="search"
+                    placeholder="Rechercher une séance..."
+                    [value]="search()"
+                    (input)="search.set($any($event.target).value)"
+                    class="mb-2 min-h-11 w-full rounded-lg
+                           border border-slate-300 px-3
+                           py-2 text-base">
+
+                <div class="max-h-60 overflow-y-auto
+                            rounded-lg border border-slate-200">
+
+                    @if (loading()) {
+
+                        <p class="p-4 text-sm text-slate-500">
+
+                            Chargement des séances...
+
+                        </p>
+
+                    } @else {
+
+                        @for (
+                            session of filteredSessions();
+                            track session.id
+                        ) {
+
+                            <button
+                                type="button"
+                                (click)="selectSession(session)"
+                                [attr.aria-pressed]="
+                                    selectedSession()?.id === session.id
+                                "
+                                [class.bg-blue-50]="
+                                    selectedSession()?.id === session.id
+                                "
+                                class="flex min-h-14 w-full
+                                       items-center justify-between
+                                       gap-3 border-b border-slate-100
+                                       p-3 text-left last:border-b-0">
+
+                                <div class="min-w-0">
+
+                                    <p class="break-words text-sm
+                                              font-medium text-slate-900">
+
+                                        {{ session.name }}
+
+                                    </p>
+
+                                    <p class="mt-1 text-xs
+                                              text-slate-500">
+
+                                        {{ getVisibilityLabel(
+                                            session.visibility
+                                        ) }}
+
+                                    </p>
+
+                                </div>
+
+                                @if (
+                                    selectedSession()?.id === session.id
+                                ) {
+
+                                    <svg class="h-5 w-5 shrink-0
+                                                text-blue-600"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2">
+
+                                        <path d="m5 12 4 4L19 6"/>
+
+                                    </svg>
+
+                                }
+
+                            </button>
+
+                        } @empty {
+
+                            <p class="p-4 text-center text-sm
+                                      text-slate-500">
+
+                                Aucune séance trouvée.
+
+                            </p>
+
+                        }
+
+                    }
+
+                </div>
+
+                @if (
+                    form.controls.session.touched &&
+                    form.controls.session.invalid
+                ) {
+
+                    <p class="mt-1 text-sm text-red-600">
+
+                        Vous devez sélectionner une séance.
+
+                    </p>
+
+                }
+
+            </div>
+
+            <!-- Visibilité -->
+            <div>
+
+                <label for="planning-visibility"
+                       class="mb-2 block text-sm font-medium
+                              text-slate-700">
+
+                    Visibilité *
+
+                </label>
+
+                @if (selectedSession()) {
+
+                    <select
+                        id="planning-visibility"
+                        formControlName="visibility"
+                        class="min-h-11 w-full rounded-lg
+                               border border-slate-300
+                               bg-white px-3 py-2 text-base">
+
+                        @for (
+                            visibility of availableVisibilities();
+                            track visibility
+                        ) {
+
+                            <option [ngValue]="visibility">
+
+                                {{ getVisibilityLabel(visibility) }}
+
+                            </option>
+
+                        }
+
+                    </select>
+
+                } @else {
+
+                    <p class="rounded-lg bg-slate-50 p-3
+                              text-sm text-slate-500">
+
+                        Sélectionnez d'abord une séance.
+
+                    </p>
+
+                }
+
+            </div>
+
+            <!-- Commentaire -->
+            <div>
+
+                <label for="planning-comment"
+                       class="mb-2 block text-sm font-medium
+                              text-slate-700">
+
+                    Commentaire
+
+                </label>
+
+                <textarea
+                    id="planning-comment"
+                    formControlName="comment"
+                    rows="3"
+                    placeholder="Informations complémentaires..."
+                    class="w-full rounded-lg border
+                           border-slate-300 px-3 py-2
+                           text-base">
+                </textarea>
+
+            </div>
+
+        </fieldset>
+
+        <!-- Actions -->
+        <footer class="grid grid-cols-2 gap-3
+                       border-t border-slate-200 pt-4">
+
+            <button
+                type="button"
+                (click)="cancel()"
+                [disabled]="saving()"
+                class="min-h-11 rounded-lg border
+                       border-slate-300 px-4 py-2
+                       text-sm font-medium text-slate-700">
+
+                Annuler
+
+            </button>
+
+            <button
+                type="submit"
+                [disabled]="saving() || loading() || !!loadError()"
+                class="min-h-11 rounded-lg bg-blue-600
+                       px-4 py-2 text-sm font-medium
+                       text-white disabled:opacity-50">
+
+                @if (saving()) {
+
+                    Enregistrement...
+
+                } @else {
+
+                    {{ isEditing()
+                        ? 'Enregistrer'
+                        : 'Planifier' }}
+
+                }
+
+            </button>
+
+        </footer>
+
+    </form>
+
+</div>

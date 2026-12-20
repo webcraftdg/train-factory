@@ -58,7 +58,7 @@ export class Permissions {
     }
 
     canListSessions(): boolean {
-        return this.hasRole(Role.COACH);
+        return this.hasRole(Role.TRAINEE);
     }
 
     canViewSession(): boolean {
@@ -73,8 +73,13 @@ export class Permissions {
         return this.hasRole(Role.CREATOR);
     }
 
-    canDuplicateSession(): boolean {
-        return this.hasRole(Role.CREATOR);
+    canDuplicateSession(visibility: Visibility): boolean {
+
+        return this.isSuperAdmin() ||
+            (
+                this.hasRole(Role.CREATOR) &&
+                visibility !== Visibility.GLOBAL
+            );
     }
 
     canDeleteSession(): boolean {
@@ -103,5 +108,46 @@ export class Permissions {
         visibilities.push(Visibility.GLOBAL);
       }
       return visibilities;
+    }
+    canViewCalendar(): boolean {
+
+        return this.hasRole(Role.TRAINEE)
+            || this.isSuperAdmin();
+    }
+
+    canCreatePlanning(): boolean {
+
+        return this.hasRole(Role.CREATOR)
+            || this.isSuperAdmin();
+    }
+
+    canEditPlanning(): boolean {
+
+        return this.hasRole(Role.CREATOR)
+            || this.isSuperAdmin();
+    }
+
+    canDeletePlanning(): boolean {
+
+        return this.hasRole(Role.CREATOR)
+            || this.isSuperAdmin();
+    }
+
+    getRoleLabel(): string {
+        let label = '';
+
+        if (this.isSuperAdmin()) {
+            label = 'Système';
+        } else if (this.hasRole(Role.ADMIN)) {
+            label = 'Administrateur';
+        } else if (this.hasRole(Role.CREATOR)) {
+            label = 'Créateur';
+        } else if (this.hasRole(Role.COACH)) {
+            label = 'Moniteur';
+        } else if (this.hasRole(Role.TRAINEE)) {
+            label = 'Pratiquant';
+        }
+
+        return label;
     }
 }

@@ -1,0 +1,30 @@
+{% if session_plannings is empty %}
+
+    <div class="rounded-xl border border-slate-200
+                bg-white px-6 py-16 text-center shadow-sm">
+
+        <h2 class="text-lg font-semibold text-slate-900">
+            Aucune plannification
+        </h2>
+
+        <p class="mt-2 text-sm text-slate-500">
+            Commencez par créer votre première plannification.
+        </p>
+
+    </div>
+
+{% else %}
+
+    <div class="space-y-3">
+
+        {% for session_planning in session_plannings %}
+
+            {% include 'bo/components/_planning_item.html.twig' with {
+                session_planning: session_planning
+            } only %}
+
+        {% endfor %}
+
+    </div>
+
+{% endif %}

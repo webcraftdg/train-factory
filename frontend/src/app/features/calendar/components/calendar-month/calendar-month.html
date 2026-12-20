@@ -1,0 +1,125 @@
+<div class="w-full">
+
+    <!-- Retour à aujourd'hui -->
+    <div class="mb-4 flex justify-end">
+
+        <button
+            type="button"
+            (click)="goToToday()"
+            class="min-h-11 rounded-lg border border-slate-200
+                   px-4 py-2 text-sm font-medium text-slate-700
+                   hover:bg-slate-50">
+
+            Aujourd'hui
+
+        </button>
+
+    </div>
+
+    <!-- Navigation mensuelle -->
+    <div class="mb-4 flex items-center justify-between gap-2">
+
+        <button
+            type="button"
+            (click)="previousMonth()"
+            aria-label="Mois précédent"
+            class="flex min-h-11 min-w-11 items-center
+                   justify-center rounded-lg border
+                   border-slate-200 hover:bg-slate-50">
+
+            <svg class="h-5 w-5"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2">
+
+                <path d="m15 18-6-6 6-6"/>
+
+            </svg>
+
+        </button>
+
+        <h2 class="text-center text-base font-semibold
+                   capitalize text-slate-900 sm:text-xl">
+
+            {{ monthLabel() }}
+
+        </h2>
+
+        <button
+            type="button"
+            (click)="nextMonth()"
+            aria-label="Mois suivant"
+            class="flex min-h-11 min-w-11 items-center
+                   justify-center rounded-lg border
+                   border-slate-200 hover:bg-slate-50">
+
+            <svg class="h-5 w-5"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2">
+
+                <path d="m9 18 6-6-6-6"/>
+
+            </svg>
+
+        </button>
+
+    </div>
+
+    <!-- Jours de la semaine -->
+    <div class="mb-2 grid grid-cols-7 gap-1">
+
+        @for (weekday of weekdays; track weekday) {
+
+            <div class="py-2 text-center text-xs
+                        font-medium text-slate-500 sm:text-sm">
+
+                {{ weekday }}
+
+            </div>
+
+        }
+
+    </div>
+
+    <!-- Grille du calendrier -->
+    <div class="grid grid-cols-7 gap-1 sm:gap-2">
+
+        @for (day of days(); track day.date) {
+
+            <button
+                type="button"
+                (click)="selectDay(day)"
+                [attr.aria-label]="day.date"
+                [attr.aria-pressed]="day.date === selectedDate()"
+                [attr.aria-current]="day.today ? 'date' : null"
+                [class.selected-day]="day.date === selectedDate()"
+                [class.today]="day.today"
+                [class.outside-month]="!day.currentMonth"
+                class="calendar-day flex min-h-11 min-w-0
+                       flex-col items-center justify-center
+                       rounded-lg border border-slate-100
+                       text-sm font-medium
+                       sm:min-h-20 sm:text-base">
+
+                <span>{{ day.day }}</span>
+
+                <span class="planning-indicators">
+                    @if (getPlanningCount(day.date) > 0) {
+
+                        <span class="planning-indicator">
+                            {{ getPlanningCount(day.date) }}
+                        </span>
+
+                    }
+                </span>
+
+            </button>
+
+        }
+
+    </div>
+
+</div>

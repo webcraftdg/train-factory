@@ -2,6 +2,7 @@
 
 namespace App\Form\Api;
 
+use App\Entity\Block;
 use App\Entity\User;
 use App\Enum\Visibility;
 use Symfony\Bundle\SecurityBundle\Security;

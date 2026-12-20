@@ -50,7 +50,9 @@ export const routes: Routes = [
     },
   {
     path: 'tableau-de-bord',
-    canActivate: [authGuard],
+    canActivate: [authGuard,
+      permissionGuard(Role.CREATOR)
+    ],
     loadComponent: () =>
       import('./features/home/home').then(m => m.Home)
   },
@@ -58,7 +60,7 @@ export const routes: Routes = [
   path: 'seances',
   canActivate: [
       authGuard,
-      permissionGuard(Role.COACH)
+      permissionGuard(Role.TRAINEE)
   ],
   loadComponent: () =>
     import('./features/sessions/sessions').then(m => m.Sessions)
@@ -91,7 +93,16 @@ export const routes: Routes = [
     loadComponent: () =>
         import('./features/sessions/session-view/session-view')
             .then(m => m.SessionView)
-},
+  },
+    {
+    path: 'calendrier',
+      canActivate: [
+      authGuard,
+      permissionGuard(Role.TRAINEE)
+    ],
+    loadComponent: () => import('./features/calendar/calendar')
+        .then(m => m.Calendar)
+  },
   {
     path: '**',
     redirectTo: 'tableau-de-bord'
