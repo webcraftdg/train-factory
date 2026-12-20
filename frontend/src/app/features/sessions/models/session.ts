@@ -41,6 +41,7 @@ export interface Session {
   duration: number;
   blocks: Block[];
   visibility: Visibility;
+  createdBy:string;
   canEdit:boolean;
 }
 
@@ -92,6 +93,7 @@ export function createSession(): Session {
     duration:0,
     blocks: [],
     visibility: Visibility.PRIVATE,
+    createdBy : '',
     canEdit: false
   };
 }

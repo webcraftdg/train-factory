@@ -49,6 +49,11 @@ class MenuBuilder
                 'activePattern' => 'bo_organization_',
             ];
             $items[] =  [
+                'label' => 'Plannification',
+                'route' => 'bo_session_planning_index',
+                'activePattern' => 'bo_session_planning_',
+            ];
+            $items[] =  [
                 'label' => 'Utilisateurs',
                 'route' => 'bo_user_index',
                 'activePattern' => 'bo_user_',

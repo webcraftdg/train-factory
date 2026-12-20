@@ -6,7 +6,6 @@ use App\Entity\Organization;
 use App\Entity\User;
 use App\Form\Api\RegistrationFormType;
 use App\Repository\OrganizationRepository;
-use App\Repository\UserRepository;
 use App\Service\Api\FormErrorFormatter;
 use App\Service\OrganizationResolver;
 use Doctrine\ORM\EntityManagerInterface;

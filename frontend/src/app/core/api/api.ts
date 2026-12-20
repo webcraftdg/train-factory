@@ -14,4 +14,5 @@ export const Api = {
   PROFILE : environment.apiBaseUrl + '/users/me',
   REGISTER : environment.apiBaseUrl + '/register',
   ORGANIZATIONS : environment.apiBaseUrl + '/organizations',
+  SESSION_PLANNINGS: environment.apiBaseUrl + '/session/plannings',
 } as const;

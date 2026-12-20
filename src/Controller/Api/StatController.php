@@ -16,7 +16,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/api/stats', name: 'api_stats_')]
-#[IsGranted(User::ROLE_CREATOR)]
+#[IsGranted(User::ROLE_COACH)]
 final class StatController extends AbstractController
 {
     /**

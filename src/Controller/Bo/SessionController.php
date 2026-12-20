@@ -35,10 +35,10 @@ final class SessionController extends AbstractController
         title:'Liste des séances',
         section:'Séances'
     )]
-    public function index(SessionRepository $sessionRepository, #[CurrentUser] User $user): Response
+    public function index(#[CurrentUser] User $user): Response
     {
         return $this->render('bo/session/index.html.twig', [
-            'sessions' => $sessionRepository->createQueryFindWithConditions($user)->getQuery()->getResult(),
+            'sessions' => $this->sessionRepository->createQueryFindWithConditions($user)->getQuery()->getResult(),
         ]);
     }
 
