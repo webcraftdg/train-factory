@@ -1,6 +1,11 @@
 CHANGELOG
 =========
 
+Release v3.0.0 20/12/2026 <davidg@webcraftdg.fr>
+------------------------------------------------
+
+* Add calendar plannification
+
 Release v2.4.0 17/12/2026 <davidg@webcraftdg.fr>
 ------------------------------------------------
 
