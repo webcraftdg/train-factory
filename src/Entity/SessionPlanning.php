@@ -23,7 +23,7 @@ class SessionPlanning implements OrganizationRessourceInterface
     private ?int $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'sessionPlannings')]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     #[NotBlank(groups:['sessionPlanning:create', 'sessionPlanning:update'])]
     #[Groups(['sessionPlanning:detail', 'sessionPlanning:list', 'session:detail', 'session:list'])]
     private ?Session $session = null;

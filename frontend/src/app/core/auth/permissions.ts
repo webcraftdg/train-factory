@@ -132,4 +132,22 @@ export class Permissions {
         return this.hasRole(Role.CREATOR)
             || this.isSuperAdmin();
     }
+
+    getRoleLabel(): string {
+        let label = '';
+
+        if (this.isSuperAdmin()) {
+            label = 'Système';
+        } else if (this.hasRole(Role.ADMIN)) {
+            label = 'Administrateur';
+        } else if (this.hasRole(Role.CREATOR)) {
+            label = 'Créateur';
+        } else if (this.hasRole(Role.COACH)) {
+            label = 'Moniteur';
+        } else if (this.hasRole(Role.TRAINEE)) {
+            label = 'Pratiquant';
+        }
+
+        return label;
+    }
 }

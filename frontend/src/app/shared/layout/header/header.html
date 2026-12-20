@@ -15,9 +15,17 @@
         class="h-10 w-10 shrink-0 object-contain"
       />
 
-      <span class="text-lg font-bold text-white sm:text-xl">
-        TrainFactory
-      </span>
+      <div class="flex flex-col leading-tight">
+          <span class="text-lg font-bold text-white sm:text-xl">
+              TrainFactory
+          </span>
+
+          @if (auth.authenticated() && roleLabel()) {
+              <span class="text-xs font-medium text-slate-400">
+                  {{ roleLabel() }}
+              </span>
+          }
+      </div>
     </a>
     </div>
 

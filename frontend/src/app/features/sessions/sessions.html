@@ -78,6 +78,23 @@
           <h2 class="text-xl font-bold text-slate-900 [overflow-wrap:anywhere]">
             {{ session.name }}
           </h2>
+            @if (session.createdBy) {
+              <div class="mt-2 flex items-center gap-2 text-xs text-slate-500">
+                <svg class="h-4 w-4 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true">
+                  <circle cx="12" cy="8" r="4"/>
+                  <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+                </svg>
+
+                <span class="[overflow-wrap:anywhere]">
+                  Créée par : <span class="font-medium">{{ session.createdBy }}</span>
+                </span>
+              </div>
+            }
           <p class="mt-2 text-sm text-slate-600">
               <span class="font-semibold">Cible :</span>
               {{ session.target }}

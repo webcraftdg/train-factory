@@ -59,6 +59,7 @@ final class ResourceNormalizer implements NormalizerInterface
     {
         $normalizeData = $this->nomalizer->normalize($data, $format, $context);
         $normalizeData['canEdit'] = $this->authorizationChecker->isGranted(ResourceVoter::EDIT, $data);
+        $normalizeData['createdBy'] = $data->getUser()?->getFullName();
         return $normalizeData;
     }
 }

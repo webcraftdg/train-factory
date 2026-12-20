@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, computed} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive} from '@angular/router';
 import { Auth } from '../../../core/auth/auth';
 import { Permissions } from '../../../core/auth/permissions';
@@ -16,6 +16,7 @@ export class Header {
   private readonly router = inject(Router);
   private readonly permission = inject(Permissions);
   readonly logoUrl = environment.assetsBaseUrl + 'images/logo.svg';
+  readonly roleLabel = computed(() => this.permission.getRoleLabel());
 
   readonly mobileMenuOpen = signal(false);
 

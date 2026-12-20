@@ -459,7 +459,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
                 $sessionPlanning->setUser(null);
             }
         }
-
         return $this;
+    }
+
+    public function getFullName() : string
+    {
+        $fullName = ucfirst($this->getLastname()).' '.ucfirst($this->getFirstname());
+        if (in_array(self::ROLE_SUPER_ADMIN, $this->getRoles()) === true) {
+            $fullName = 'Système';
+        } elseif($this->organization !== null && in_array(self::ROLE_ADMIN, $this->getRoles()) === true) {
+            $fullName = 'Aministrateur';
+        }
+        return $fullName;
     }
 }
