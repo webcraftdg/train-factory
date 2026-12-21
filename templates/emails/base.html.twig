@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TrainFactory{% endblock %}</title>
+</head>
+<body style="margin: 0; padding: 20px; background-color: #f1f5f9; font-family: Arial, sans-serif; color: #334155;">
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
+                       style="max-width: 600px; background-color: #ffffff; border-radius: 8px;">
+
+                    <tr>
+                        <td style="padding: 24px; background-color: #0f172a; color: #ffffff; font-size: 24px; font-weight: bold;">
+                            TrainFactory
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="padding: 24px; font-size: 15px; line-height: 1.6;">
+                            {% block content %}{% endblock %}
+
+                            <p>Cordialement,<br>L'équipe TrainFactory</p>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="padding: 20px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b;">
+                            Ce message est envoyé automatiquement par TrainFactory.
+                            <br>
+                            &copy; {{ 'now'|date('Y') }} TrainFactory - WebCraftDG
+                        </td>
+                    </tr>
+
+                </table>
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

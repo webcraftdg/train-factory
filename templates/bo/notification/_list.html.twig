@@ -1,0 +1,30 @@
+{% if notifications is empty %}
+
+    <div class="rounded-xl border border-slate-200
+                bg-white px-6 py-16 text-center shadow-sm">
+
+        <h2 class="text-lg font-semibold text-slate-900">
+            Aucune notification
+        </h2>
+
+        <p class="mt-2 text-sm text-slate-500">
+            Aucune notification ne correspond à votre recherche.
+        </p>
+
+    </div>
+
+{% else %}
+
+    <div class="space-y-3">
+
+        {% for notification in notifications %}
+
+            {% include 'bo/components/_notification_item.html.twig' with {
+                notification: notification
+            } only %}
+
+        {% endfor %}
+
+    </div>
+
+{% endif %}
