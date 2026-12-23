@@ -2,10 +2,10 @@
 
 namespace App\Controller\Api;
 
-use App\Entity\Organization;
+use App\Entity\Notification;
 use App\Entity\User;
 use App\Form\Api\ApiUserFormType;
-use App\Repository\OrganizationRepository;
+use App\Form\Api\PayloadType;
 use App\Repository\UserRepository;
 use App\Security\Voter\UserVoter;
 use App\Service\OrganizationResolver;
@@ -240,5 +240,48 @@ final class UserController extends AbstractController
         $this->entityManager->remove($user);
         $this->entityManager->flush();
         return $this->json(null, JsonResponse::HTTP_NO_CONTENT);
+    }
+
+    #[Route('/{id}', name: 'request-deletion', methods:['POST'])]
+    #[IsGranted(UserVoter::EDIT, subject:'user')]
+    #[OA\Post(
+        path: '/api/users/{id}',
+        summary: 'Demander la suppression',
+        tags:['Utilisateurs'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new Model(type:PayloadType::class)
+        ),
+        responses: [
+            new OA\Response(
+                response:201,
+                description: 'Demande de suppression',
+                content: new Model(type:Notification::class, groups:['notification:detail'])
+            ),
+            new OA\Response(
+                response:409,
+                description: 'Demande déjà en cours pour cet utilisateur',
+            ),
+             new OA\Response(
+                response:400,
+                description: 'Erreur de données',
+            )
+        ]
+    )]
+    public function requestDeletion(User $user, Request $request): JsonResponse
+    {
+         $form = $this->formFactory->create(PayloadType::class, null, [
+            'validation_groups' => ['Default', 'notification:create'],
+        ]);
+        $jsonContent = json_decode($request->getContent(), true);
+        $form->submit($jsonContent, false);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $notification = new Notification();
+            $response = $this->json($notification, JsonResponse::HTTP_CREATED, context:['groups' => ['notification:detail']]);
+
+        } else {
+            $response = $this->json($form->getErrors(true), JsonResponse::HTTP_BAD_REQUEST);
+        }
+        return $response;
     }
 }

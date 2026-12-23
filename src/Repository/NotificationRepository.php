@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Notification;
+use App\Enum\NotificationActionStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use App\Enum\NotificationStatus;
@@ -76,10 +77,15 @@ class NotificationRepository extends ServiceEntityRepository
      */
     public function findWithFilters(
         ?NotificationStatus $status = null,
+        ?NotificationActionStatus $actionStatus = null,
         ?NotificationType $type = null,
         int $limit = 100
     ): array {
-        $qb = $this->prepareQueryBuilder($status, $type, $limit);
+        $qb = $this->prepareQueryBuilder(
+            status:$status,
+            actionStatus: $actionStatus,
+            type: $type,
+            limit:$limit);
 
         return $qb
             ->orderBy('n.dateCreate', 'DESC')
@@ -129,19 +135,47 @@ class NotificationRepository extends ServiceEntityRepository
         return (int) $qb->getQuery()->execute();
     }
 
+    public function hasPendingAccountDeletionRequest(int $userId): bool
+    {
+        $sql = "
+            SELECT COUNT(n.id)
+            FROM notification n
+            WHERE n.type = :type
+            AND n.action_status IN (:pending, :processing, :error)
+            AND JSON_UNQUOTE(JSON_EXTRACT(n.payload, '$.userId')) = :userId
+        ";
+
+        $count = $this->getEntityManager()
+            ->getConnection()
+            ->fetchOne($sql, [
+                'type' => NotificationType::ACCOUNT_DELETION_REQUEST->value,
+                'pending' => NotificationActionStatus::PENDING->value,
+                'processing' => NotificationActionStatus::PROCESSING->value,
+                'error' => NotificationActionStatus::ERROR->value,
+                'userId' => (string) $userId,
+            ]);
+
+        return (int) $count > 0;
+    }
+
+
     protected function prepareQueryBuilder(
         NotificationStatus $status = null,
+        NotificationActionStatus $actionStatus = null,
         NotificationType $type = null,
         int $limit = 50
     ) : QueryBuilder
     {
         $queryBuilder =  $this->createQueryBuilder('n');
-            if ($status !== null) {
-                $queryBuilder->andWhere('n.status = :status')->setParameter('status', $status->value);
-            }
-            if ($type !== null) {
-                  $queryBuilder->andWhere('n.type = :type')->setParameter('type', $type->value);
-            }
+        if ($status !== null) {
+            $queryBuilder->andWhere('n.status = :status')->setParameter('status', $status->value);
+        }
+        if ($actionStatus !== null) {
+            $queryBuilder->andWhere('n.actionStatus = :actionStatus')->setParameter('actionStatus', $actionStatus->value);
+        }
+        if ($type !== null) {
+            $queryBuilder->andWhere('n.type = :type')->setParameter('type', $type->value);
+        }
         return $queryBuilder->setMaxResults($limit);
     }
 

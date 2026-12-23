@@ -5,6 +5,7 @@ namespace App\Controller\Bo;
 use App\Attribute\PageTitle;
 use App\Entity\Notification;
 use App\Entity\User;
+use App\Enum\NotificationActionStatus;
 use App\Enum\NotificationStatus;
 use App\Enum\NotificationType;
 use App\Exception\HttpException;
@@ -41,17 +42,21 @@ final class NotificationController extends AbstractController
         $status = NotificationStatus::tryFrom(
             $request->query->getString('status')
         );
-
+        $actionStatus = NotificationActionStatus::tryFrom(
+            $request->query->getString('status')
+        );
         $type = NotificationType::tryFrom(
             $request->query->getString('type')
         );
 
         return $this->render('bo/notification/index.html.twig', [
             'notifications' => $this->repository->findWithFilters(
-                $status,
-                $type
+                status: $status,
+                actionStatus: $actionStatus,
+                type: $type
             ),
             'statuses' => NotificationStatus::cases(),
+            'actionStatuses' => NotificationActionStatus::cases(),
             'types' => NotificationType::cases(),
             'selected_status' => $status,
             'selected_type' => $type

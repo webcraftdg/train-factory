@@ -1,13 +1,5 @@
 {% set status = notification.status.value %}
 
-{% set status_classes = {
-    'pending': 'bg-amber-100 text-amber-800',
-    'processing': 'bg-blue-100 text-blue-800',
-    'completed': 'bg-green-100 text-green-800',
-    'error': 'bg-red-100 text-red-800',
-    'cancelled': 'bg-slate-100 text-slate-600'
-} %}
-
 <details class="group overflow-hidden rounded-xl
                 border border-slate-200 bg-white
                 shadow-sm transition-shadow open:shadow-md"
@@ -31,8 +23,13 @@
 
                     <span class="rounded-md px-2.5 py-1
                                  text-xs font-medium
-                                 {{ status_classes[status] }}">
+                                 {{ notification.actionStatus.cssClass }}">
                         {{ notification.status.label }}
+                    </span>
+                    <span class="rounded-md px-2.5 py-1
+                                 text-xs font-medium
+                                 {{ notification.actionStatus.cssClass }}">
+                        {{ notification.actionStatus.label }}
                     </span>
 
                 </div>

@@ -2,12 +2,14 @@
 
 namespace App\Entity;
 
+use App\Enum\NotificationActionStatus;
 use App\Enum\NotificationStatus;
 use App\Enum\NotificationType;
 use App\Repository\NotificationRepository;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: NotificationRepository::class)]
@@ -21,21 +23,36 @@ class Notification
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups([
+        'notification:detail',
+    ])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank]
     #[Assert\Email]
+    #[Groups([
+        'notification:detail',
+    ])]
     private ?string $email = null;
 
     #[ORM\Column(enumType: NotificationType::class)]
     #[Assert\NotNull]
+    #[Groups([
+        'notification:detail',
+    ])]
     private ?NotificationType $type = null;
 
     #[ORM\Column(enumType: NotificationStatus::class)]
+    #[Groups([
+        'notification:detail',
+    ])]
     private ?NotificationStatus $status = NotificationStatus::PENDING;
 
     #[ORM\Column(type: Types::JSON, nullable: true)]
+    #[Groups([
+        'notification:detail',
+    ])]
     private ?array $payload = null;
 
     #[ORM\Column]
@@ -52,6 +69,12 @@ class Notification
 
     #[ORM\Column(nullable: true)]
     private ?DateTimeImmutable $dateSent = null;
+
+    #[ORM\Column(enumType: NotificationActionStatus::class)]
+    #[Groups([
+        'notification:detail',
+    ])]
+    private ?NotificationActionStatus $actionStatus = null;
 
     public function getId(): ?int
     {
@@ -181,6 +204,18 @@ class Notification
     public function setDateSent(?DateTimeImmutable $dateSent): static
     {
         $this->dateSent = $dateSent;
+
+        return $this;
+    }
+
+    public function getActionStatus(): ?NotificationActionStatus
+    {
+        return $this->actionStatus;
+    }
+
+    public function setActionStatus(NotificationActionStatus $actionStatus): static
+    {
+        $this->actionStatus = $actionStatus;
 
         return $this;
     }
