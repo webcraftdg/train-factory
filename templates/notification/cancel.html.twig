@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+<h1>Annulation de votre demande de suppression</h1>
+
+<p>
+    Souhaitez-vous annuler votre demande
+    de suppression de compte TrainFactory ?
+</p>
+
+<form method="post"
+      action="{{ path('notification_cancel', {token: token}) }}">
+
+    <input type="hidden"
+           name="_token"
+           value="{{ csrf_token('notification-cancel-' ~ token) }}">
+
+    <button type="submit">
+        Confirmer l'annulation
+    </button>
+</form>

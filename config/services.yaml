@@ -9,6 +9,7 @@
 parameters:
     app.mailer.from: '%env(MAILER_FROM)%'
     app.mailer.from_name: '%env(MAILER_FROM_NAME)%'
+    app.base_url: '%env(APP_BASE_URL)%'
     app.notification.max_attempts: 5
     app.notification.retry_delay: 15
     app.notification.processing_timeout: 30

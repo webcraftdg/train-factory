@@ -158,6 +158,29 @@ class NotificationRepository extends ServiceEntityRepository
         return (int) $count > 0;
     }
 
+    public function findAccountDeletionRequestByTokenHash(
+        string $tokenHash
+    ): ?Notification {
+        $id = $this->getEntityManager()
+            ->getConnection()
+            ->fetchOne(
+                "SELECT n.id
+                FROM notification n
+                WHERE n.type = :type
+                AND n.action_status = :actionStatus
+                AND JSON_UNQUOTE(
+                    JSON_EXTRACT(n.payload, '$.cancellationTokenHash')
+                ) = :tokenHash",
+                [
+                    'type' => NotificationType::ACCOUNT_DELETION_REQUEST->value,
+                    'actionStatus' => NotificationActionStatus::PENDING->value,
+                    'tokenHash' => $tokenHash,
+                ]
+            );
+
+        return $id !== false ? $this->find((int) $id) : null;
+    }
+
 
     protected function prepareQueryBuilder(
         NotificationStatus $status = null,

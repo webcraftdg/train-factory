@@ -5,6 +5,7 @@ namespace App\Service;
 use App\Entity\Notification;
 use App\Enum\NotificationStatus;
 use App\Enum\NotificationType;
+use App\Model\Notification\AccountDeletionRequestPayload;
 use App\Repository\NotificationRepository;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -30,7 +31,11 @@ class NotificationProcessor
         #[Autowire('%app.notification.retry_delay%')]
         private readonly int $retryDelay,
         #[Autowire('%app.notification.processing_timeout%')]
-        private readonly int $processingTimeout
+        private readonly int $processingTimeout,
+        #[Autowire('%app.base_url%')]
+        private readonly string $baseUrl,
+        #[Autowire('%app.account_deletion.reflection_days%')]
+        private readonly int $reflectionDays,
     ) {
     }
 
@@ -51,9 +56,7 @@ class NotificationProcessor
         $success = false;
 
         try {
-            $email = $this->createEmail($notification);
-
-            $this->mailer->send($email);
+            $this->sendNotification($notification);
 
             $notification
                 ->setStatus(NotificationStatus::COMPLETED)
@@ -132,20 +135,120 @@ class NotificationProcessor
         return count($notifications);
     }
 
-    private function createEmail(
-        Notification $notification
-    ): TemplatedEmail {
-        $type = $notification->getType();
+    private function sendNotification(Notification $notification): void
+    {
+        match ($notification->getType()) {
+            NotificationType::ACCOUNT_DELETION_REQUEST =>
+                $this->sendAccountDeletionRequest($notification),
 
+            default =>
+                $this->mailer->send(
+                    $this->createEmail(
+                        $notification->getEmail(),
+                        $notification->getType(),
+                        $notification->getPayload() ?? []
+                    )
+                ),
+        };
+    }
+
+    private function sendAccountDeletionRequest(
+        Notification $notification
+    ): void {
+        $payload = AccountDeletionRequestPayload::fromArray(
+            $notification->getPayload()
+        );
+
+        if ($payload->getDateRecipientSent() === null) {
+            $context = $payload->toArray();
+
+            unset($context['cancellationTokenHash']);
+
+            $this->mailer->send(
+                $this->createEmail(
+                    $notification->getEmail(),
+                    $notification->getType(),
+                    $context
+                )
+            );
+
+            $payload->setDateRecipientSent(new DateTimeImmutable());
+
+            $notification->setPayload($payload->toArray());
+
+            $this->entityManager->flush();
+        }
+
+        if ($payload->getDateAcknowledgementSent() === null) {
+            $this->sendAccountDeletionAcknowledgement(
+                $notification,
+                $payload
+            );
+        }
+    }
+
+    private function createEmail(
+        string $email,
+        NotificationType $type,
+        array $context = []
+    ): TemplatedEmail {
         return (new TemplatedEmail())
             ->from(new Address(
                 $this->mailerFrom,
                 $this->mailerFromName
             ))
-            ->to($notification->getEmail())
-            ->subject('TrainFactory - '.$type->getLabel())
+            ->to($email)
+            ->subject('TrainFactory - ' . $type->getLabel())
             ->htmlTemplate($this->getTemplate($type))
-            ->context($notification->getPayload() ?? []);
+            ->context($context);
+    }
+
+    private function sendAccountDeletionAcknowledgement(
+        Notification $notification,
+        AccountDeletionRequestPayload $payload
+    ): void {
+        $now = new DateTimeImmutable();
+
+        $cancellationToken = bin2hex(random_bytes(32));
+
+        $payload
+            ->setCancellationTokenHash(
+                hash('sha256', $cancellationToken)
+            )
+            ->setDateEligible(
+                $now->modify('+' . $this->reflectionDays . ' days')
+            );
+
+        $notification->setPayload($payload->toArray());
+
+        $this->entityManager->flush();
+
+        $cancellationUrl = rtrim($this->baseUrl, '/')
+            . '/account/deletion/cancel/'
+            . $cancellationToken;
+
+        $context = $payload->toArray();
+
+        unset($context['cancellationTokenHash']);
+
+        $context['cancellationUrl'] = $cancellationUrl;
+        $context['reflectionDays'] = $this->reflectionDays;
+
+        $this->mailer->send(
+            $this->createEmail(
+                $payload->getEmail(),
+                NotificationType::ACCOUNT_DELETION_REQUEST_ACKNOWLEDGED,
+                $context
+            )
+        );
+
+        $payload->setDateAcknowledgementSent(
+            new DateTimeImmutable()
+        );
+
+        $notification->setPayload($payload->toArray());
+
+        $this->entityManager->flush();
     }
 
     private function getTemplate(NotificationType $type): string

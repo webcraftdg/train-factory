@@ -5,7 +5,7 @@ namespace App\Controller\Api;
 use App\Entity\Notification;
 use App\Entity\User;
 use App\Form\Api\ApiUserFormType;
-use App\Form\Api\PayloadType;
+use App\Form\Api\ApiAccountDeletionRequestFormType;
 use App\Repository\UserRepository;
 use App\Security\Voter\UserVoter;
 use App\Service\OrganizationResolver;
@@ -250,7 +250,7 @@ final class UserController extends AbstractController
         tags:['Utilisateurs'],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new Model(type:PayloadType::class)
+            content: new Model(type:ApiAccountDeletionRequestFormType::class)
         ),
         responses: [
             new OA\Response(
@@ -270,7 +270,7 @@ final class UserController extends AbstractController
     )]
     public function requestDeletion(User $user, Request $request): JsonResponse
     {
-         $form = $this->formFactory->create(PayloadType::class, null, [
+         $form = $this->formFactory->create(ApiAccountDeletionRequestFormType::class, null, [
             'validation_groups' => ['Default', 'notification:create'],
         ]);
         $jsonContent = json_decode($request->getContent(), true);

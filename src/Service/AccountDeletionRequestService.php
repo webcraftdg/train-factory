@@ -62,13 +62,11 @@ class AccountDeletionRequestService
                 }
 
                 $recipient = $this->resolveRecipient($user);
-                $cancellationToken = bin2hex(random_bytes(32));
 
                 $payload = $this->buildPayload(
                     $user,
                     $deleteOrganization,
-                    $deleteOrganizationUsers,
-                    hash('sha256', $cancellationToken)
+                    $deleteOrganizationUsers
                 );
 
                 $notification = $this->notificationService->create(
@@ -84,6 +82,84 @@ class AccountDeletionRequestService
                 $user->setActive(false);
                 $this->refreshTokenService->revokeAll($user);
                 return $notification;
+            }
+        );
+    }
+
+    public function findByCancellationToken(
+        string $token
+    ): ?Notification {
+        $notification = null;
+
+        if (preg_match('/\A[a-f0-9]{64}\z/', $token) === 1) {
+            $notification = $this->notificationRepository
+                ->findAccountDeletionRequestByTokenHash(
+                    hash('sha256', $token)
+                );
+        }
+
+        return $notification;
+    }
+
+    public function cancel(string $token): void
+    {
+        $this->entityManager->wrapInTransaction(
+            function () use ($token): void {
+                $notification = $this->findByCancellationToken($token);
+
+                if ($notification === null) {
+                    throw new HttpException(
+                        'Lien d’annulation invalide.',
+                        Response::HTTP_NOT_FOUND
+                    );
+                }
+
+                $this->entityManager->refresh(
+                    $notification,
+                    LockMode::PESSIMISTIC_WRITE
+                );
+
+                $payload = AccountDeletionRequestPayload::fromArray(
+                    $notification->getPayload()
+                );
+
+                if (
+                    $notification->getActionStatus()
+                        !== NotificationActionStatus::PENDING
+                    || !hash_equals(
+                        $payload->getCancellationTokenHash() ?? '',
+                        hash('sha256', $token)
+                    )
+                ) {
+                    throw new HttpException(
+                        'Cette demande ne peut plus être annulée.',
+                        Response::HTTP_CONFLICT
+                    );
+                }
+
+                $user = $this->userRepository->find(
+                    $payload->getUserId()
+                );
+
+                if ($user === null) {
+                    throw new HttpException(
+                        'Utilisateur introuvable.',
+                        Response::HTTP_NOT_FOUND
+                    );
+                }
+
+                $this->entityManager->refresh(
+                    $user,
+                    LockMode::PESSIMISTIC_WRITE
+                );
+
+                $payload->setCancellationTokenHash(null);
+
+                $notification
+                    ->setActionStatus(NotificationActionStatus::CANCELLED)
+                    ->setPayload($payload->toArray());
+
+                $user->setActive(true);
             }
         );
     }
@@ -126,8 +202,7 @@ class AccountDeletionRequestService
     private function buildPayload(
         User $user,
         bool $deleteOrganization,
-        bool $deleteOrganizationUsers,
-        string $cancellationTokenHash
+        bool $deleteOrganizationUsers
     ): AccountDeletionRequestPayload {
         $now = new DateTimeImmutable();
         $organization = $user->getOrganization();
@@ -144,8 +219,7 @@ class AccountDeletionRequestService
             ->setDateRequest($now)
             ->setDateEligible(
                 $now->modify('+'.$this->reflectionDays.' days')
-            )
-            ->setCancellationTokenHash($cancellationTokenHash);
+            );
     }
 
 

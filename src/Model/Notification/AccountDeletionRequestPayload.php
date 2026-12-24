@@ -2,20 +2,36 @@
 
 namespace App\Model\Notification;
 
+
+use Symfony\Component\Serializer\Attribute\Groups;
 use DateTimeImmutable;
 use DateTimeInterface;
 
 class AccountDeletionRequestPayload
 {
+    #[Groups(['notification:detail'])]
     private int $userId;
+    #[Groups(['notification:detail'])]
     private string $firstname;
+    #[Groups(['notification:detail'])]
     private string $lastname;
+    #[Groups(['notification:detail'])]
     private string $email;
+    #[Groups(['notification:detail'])]
     private ?int $organizationId = null;
+    #[Groups(['notification:detail'])]
     private ?string $organizationName = null;
+    #[Groups(['notification:detail'])]
     private bool $deleteOrganization = false;
+    #[Groups(['notification:detail'])]
     private bool $deleteOrganizationUsers = false;
+    #[Groups(['notification:detail'])]
     private DateTimeImmutable $dateRequest;
+
+    private ?DateTimeImmutable $dateRecipientSent = null;
+    private ?DateTimeImmutable $dateAcknowledgementSent = null;
+
+    #[Groups(['notification:detail'])]
     private DateTimeImmutable $dateEligible;
     private ?string $cancellationTokenHash = null;
 
@@ -140,6 +156,32 @@ class AccountDeletionRequestPayload
         return $this;
     }
 
+    public function getDateRecipientSent(): ?DateTimeImmutable
+    {
+        return $this->dateRecipientSent;
+    }
+
+    public function setDateRecipientSent(
+        ?DateTimeImmutable $dateRecipientSent
+    ): static {
+        $this->dateRecipientSent = $dateRecipientSent;
+
+        return $this;
+    }
+
+    public function getDateAcknowledgementSent(): ?DateTimeImmutable
+    {
+        return $this->dateAcknowledgementSent;
+    }
+
+    public function setDateAcknowledgementSent(
+        ?DateTimeImmutable $dateAcknowledgementSent
+    ): static {
+        $this->dateAcknowledgementSent = $dateAcknowledgementSent;
+
+        return $this;
+    }
+
     public function getCancellationTokenHash(): ?string
     {
         return $this->cancellationTokenHash;
@@ -166,6 +208,8 @@ class AccountDeletionRequestPayload
             'deleteOrganizationUsers' => $this->isDeleteOrganizationUsers(),
             'dateRequest' => $this->getDateRequest()->format(DateTimeInterface::ATOM),
             'dateEligible' => $this->getDateEligible()->format(DateTimeInterface::ATOM),
+            'dateRecipientSent' => $this->getDateRecipientSent()?->format(DateTimeInterface::ATOM),
+            'dateAcknowledgementSent' => $this->getDateAcknowledgementSent()?->format(DateTimeInterface::ATOM),
             'cancellationTokenHash' => $this->getCancellationTokenHash(),
         ];
     }
@@ -183,6 +227,8 @@ class AccountDeletionRequestPayload
             ->setDeleteOrganizationUsers($data['deleteOrganizationUsers'])
             ->setDateRequest(new DateTimeImmutable($data['dateRequest']))
             ->setDateEligible(new DateTimeImmutable($data['dateEligible']))
-            ->setCancellationTokenHash($data['cancellationTokenHash'] ?? null);
+            ->setDateRecipientSent(isset($data['dateRecipientSent'])? new DateTimeImmutable($data['dateRecipientSent']): null
+            )->setDateAcknowledgementSent(isset($data['dateAcknowledgementSent']) ? new DateTimeImmutable($data['dateAcknowledgementSent']) : null
+            )->setCancellationTokenHash($data['cancellationTokenHash'] ?? null);
     }
 }

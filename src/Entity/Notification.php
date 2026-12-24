@@ -5,12 +5,16 @@ namespace App\Entity;
 use App\Enum\NotificationActionStatus;
 use App\Enum\NotificationStatus;
 use App\Enum\NotificationType;
+use App\Model\Notification\AccountDeletionRequestPayload;
 use App\Repository\NotificationRepository;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Nelmio\ApiDocBundle\Attribute\Model;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints as Assert;
+use OpenApi\Attributes as OA;
 
 #[ORM\Entity(repositoryClass: NotificationRepository::class)]
 #[ORM\HasLifecycleCallbacks]
@@ -50,9 +54,6 @@ class Notification
     private ?NotificationStatus $status = NotificationStatus::PENDING;
 
     #[ORM\Column(type: Types::JSON, nullable: true)]
-    #[Groups([
-        'notification:detail',
-    ])]
     private ?array $payload = null;
 
     #[ORM\Column]
@@ -75,6 +76,34 @@ class Notification
         'notification:detail',
     ])]
     private ?NotificationActionStatus $actionStatus = null;
+
+
+    #[Groups([
+        'notification:detail',
+    ])]
+    #[SerializedName('payload')]
+    #[OA\Property(
+        property: 'payload',
+        ref: new Model(
+            type: AccountDeletionRequestPayload::class,
+            groups: ['notification:detail']
+        ),
+        nullable: true
+    )]
+    public function getSerializedPayload(): ?object
+    {
+        $payload = null;
+
+        if ($this->payload !== null) {
+            $payload = match ($this->type) {
+                NotificationType::ACCOUNT_DELETION_REQUEST =>
+                    AccountDeletionRequestPayload::fromArray($this->payload),
+                default => (object) $this->payload,
+            };
+        }
+
+        return $payload;
+    }
 
     public function getId(): ?int
     {
