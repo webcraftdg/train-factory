@@ -1,0 +1,22 @@
+{% extends 'emails/base.html.twig' %}
+
+{% block title %}Annulation d'une demande de suppression{% endblock %}
+
+{% block content %}
+    <h2>Demande de suppression annulée</h2>
+
+    <p>Bonjour,</p>
+
+    <p>Un utilisateur a annulé sa demande de suppression de compte.</p>
+
+    <ul>
+        <li>Utilisateur : {{ firstname }} {{ lastname }}</li>
+        <li>Organisation : {{ organizationName }}</li>
+        <li>Date de la demande : {{ dateRequest|date('d/m/Y à H:i', 'Europe/Paris') }}</li>
+        <li>Date d'annulation : {{ dateCancelled|date('d/m/Y à H:i', 'Europe/Paris') }}</li>
+    </ul>
+
+    <p>La demande de suppression ne doit plus être traitée.</p>
+
+    <p>Aucune action supplémentaire n'est nécessaire concernant cette demande.</p>
+{% endblock %}

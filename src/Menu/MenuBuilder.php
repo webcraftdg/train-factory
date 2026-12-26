@@ -11,6 +11,7 @@
 
 namespace App\Menu;
 
+use App\Entity\User;
 use Symfony\Bundle\SecurityBundle\Security;
 
 class MenuBuilder
@@ -58,6 +59,13 @@ class MenuBuilder
                 'route' => 'bo_user_index',
                 'activePattern' => 'bo_user_',
             ];
+            if ($this->security->isGranted(User::ROLE_SUPER_ADMIN)) {
+                $items[] = [
+                    'label' => 'Notifications',
+                    'route' => 'bo_notification_index',
+                    'activePattern' => 'bo_notification_',
+                ];
+            }
         }
 
         return $items;

@@ -184,9 +184,13 @@ final class SessionPlanningController extends AbstractController
     private function managePlannification(FormInterface $form, SessionPlanning $entity) : Response
     {
         if ($form->isValid() === true) {
-               $this->entityManager->persist($entity);
-                $this->entityManager->flush();
-                $response = $this->json($entity, JsonResponse::HTTP_CREATED, context:['groups' => ['sessionPlanning:detail']]);
+            $this->denyAccessUnlessGranted(
+                ResourceVoter::VIEW,
+                $entity->getSession()
+            );
+            $this->entityManager->persist($entity);
+            $this->entityManager->flush();
+            $response = $this->json($entity, JsonResponse::HTTP_CREATED, context:['groups' => ['sessionPlanning:detail']]);
         } else {
             $response = $this->json(['errors' => $this->formErrorFormatter->format($form)], JsonResponse::HTTP_BAD_REQUEST);
         }

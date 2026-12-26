@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport"
+              content="width=device-width, initial-scale=1">
+
+        <title>{% block title %}TrainFactory{% endblock %}</title>
+
+        <link rel="icon" type="image/svg+xml"
+              href="{{ asset('icons/logo.svg') }}">
+
+        {% block stylesheets %}{% endblock %}
+    </head>
+
+    <body>
+        <main>
+            {% block body %}{% endblock %}
+        </main>
+    </body>
+</html>

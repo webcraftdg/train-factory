@@ -2,12 +2,13 @@
 
 namespace App\Controller\Api;
 
-use App\Entity\Organization;
+use App\Entity\Notification;
 use App\Entity\User;
 use App\Form\Api\ApiUserFormType;
-use App\Repository\OrganizationRepository;
+use App\Form\Api\ApiAccountDeletionRequestFormType;
 use App\Repository\UserRepository;
 use App\Security\Voter\UserVoter;
+use App\Service\Api\FormErrorFormatter;
 use App\Service\OrganizationResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -22,6 +23,8 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use App\Service\AccountDeletionRequestService;
+use App\Exception\HttpException;
 
 #[Route('/api/users', name: 'api_users_')]
 final class UserController extends AbstractController
@@ -32,7 +35,9 @@ final class UserController extends AbstractController
         private EntityManagerInterface $entityManager,
         private FormFactoryInterface $formFactory,
         private Security $security,
-        private OrganizationResolver $organizationResolver
+        private OrganizationResolver $organizationResolver,
+        private FormErrorFormatter $formErrorFormatter,
+        private AccountDeletionRequestService $accountDeletionRequestService
     )
     {
     }
@@ -135,7 +140,8 @@ final class UserController extends AbstractController
         $isSuperAdmin = $this->security->isGranted(User::ROLE_SUPER_ADMIN);
         $formUser = $this->formFactory->create(ApiUserFormType::class, $user, [
             'validation_groups' => ['Default', 'user:create'],
-            'is_super_admin' => $isSuperAdmin
+            'is_super_admin' => $isSuperAdmin,
+            'is_admin' => $this->security->isGranted(User::ROLE_ADMIN)
         ]);
         $jsonContent = json_decode($request->getContent(), true);
         $formUser->submit($jsonContent, false);
@@ -164,7 +170,7 @@ final class UserController extends AbstractController
             $this->entityManager->flush();
             $response = $this->json($user, JsonResponse::HTTP_CREATED, context:['groups' => ['user:detail']]);
         } else {
-            $response = $this->json($formUser->getErrors(true), JsonResponse::HTTP_BAD_REQUEST);
+            $response = $this->json($this->formErrorFormatter->format($formUser), JsonResponse::HTTP_BAD_REQUEST);
         }
         return $response;
     }
@@ -200,20 +206,20 @@ final class UserController extends AbstractController
             'is_admin' => $this->security->isGranted(User::ROLE_ADMIN)
         ]);
         $jsonContent = json_decode($request->getContent(), true);
-        $updatePass = false;
-        if (isset($jsonContent['password']) === true) {
-            $updatePass = true;
-        }
+
         $formUser->submit($jsonContent, false);
         if ($formUser->isValid() === true) {
-            if($updatePass === true) {
-                $user->setPassword($userPassordHasher->hashPassword($user, $user->getPassword()));
+            $plainPassword = $user->getPlainPassword();
+            if ($plainPassword !== null && $plainPassword !== '') {
+                $user->setPassword(
+                    $userPassordHasher->hashPassword($user, $plainPassword)
+                );
             }
             $this->entityManager->persist($user);
             $this->entityManager->flush();
             $response = $this->json($user, JsonResponse::HTTP_ACCEPTED, context:['groups' => ['user:detail']]);
         } else {
-            $response = $this->json($formUser->getErrors(true), JsonResponse::HTTP_BAD_REQUEST);
+            $response = $this->json($this->formErrorFormatter->format($formUser), JsonResponse::HTTP_BAD_REQUEST);
         }
         return $response;
     }
@@ -240,5 +246,68 @@ final class UserController extends AbstractController
         $this->entityManager->remove($user);
         $this->entityManager->flush();
         return $this->json(null, JsonResponse::HTTP_NO_CONTENT);
+    }
+
+    #[Route('/{id}/request-deletion', name: 'request-deletion', methods:['POST'])]
+    #[IsGranted(UserVoter::REQUEST_DELETION, subject:'user')]
+    #[OA\Post(
+        path: '/api/users/{id}/request-deletion',
+        summary: 'Demander la suppression',
+        tags:['Utilisateurs'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new Model(type:ApiAccountDeletionRequestFormType::class)
+        ),
+        responses: [
+            new OA\Response(
+                response:201,
+                description: 'Demande de suppression',
+                content: new Model(type:Notification::class, groups:['notification:detail'])
+            ),
+            new OA\Response(
+                response:409,
+                description: 'Demande déjà en cours pour cet utilisateur',
+            ),
+             new OA\Response(
+                response:400,
+                description: 'Erreur de données',
+            )
+        ]
+    )]
+    public function requestDeletion(
+        User $user,
+        Request $request
+        ): JsonResponse
+    {
+        $form = $this->formFactory->create(ApiAccountDeletionRequestFormType::class, null, [
+            'validation_groups' => ['Default', 'notification:create'],
+        ]);
+        $jsonContent = json_decode($request->getContent(), true);
+        $form->submit($jsonContent);
+        if ($form->isSubmitted() && $form->isValid()) {
+           try {
+                $notification = $this->accountDeletionRequestService->create(
+                    user: $user,
+                    deleteOrganization: $form->get('deleteOrganization')->getData() === true,
+                    deleteOrganizationUsers: $form->get('deleteOrganizationUsers')->getData() === true
+                );
+
+                $response = $this->json(
+                    $notification,
+                    JsonResponse::HTTP_CREATED,
+                    context: ['groups' => ['notification:detail']]
+                );
+
+            } catch (HttpException $exception) {
+                $response = $this->json(
+                    ['message' => $exception->getMessage()],
+                    $exception->getCode()
+                );
+            }
+
+        } else {
+            $response = $this->json($this->formErrorFormatter->format($form), JsonResponse::HTTP_BAD_REQUEST);
+        }
+        return $response;
     }
 }

@@ -15,6 +15,7 @@ final class UserVoter extends Voter
     public const EDIT = 'USER_EDIT';
     public const VIEW = 'USER_VIEW';
     public const DELETE = 'USER_DELETE';
+    public const REQUEST_DELETION = 'USER_REQUEST_DELETION';
 
 
     public function __construct(
@@ -27,7 +28,7 @@ final class UserVoter extends Voter
     {
         // replace with your own logic
         // https://symfony.com/doc/current/security/voters.html
-        return in_array($attribute, [self::EDIT, self::VIEW, self::DELETE], true) === true
+        return in_array($attribute, [self::EDIT, self::VIEW, self::DELETE, self::REQUEST_DELETION], true) === true
             && $subject instanceof \App\Entity\User;
     }
 
@@ -53,7 +54,13 @@ final class UserVoter extends Voter
     {
         $success = false;
         $organization = $user->getOrganization();
-        if ($this->security->isGranted(User::ROLE_SUPER_ADMIN) === true) {
+        if (
+            $attribute === self::DELETE && ( $user->getId() === $subject->getId() || in_array(User::ROLE_SUPER_ADMIN, $subject->getRoles(), true))
+        ) {
+            $success = false;
+        } elseif ($attribute === self::REQUEST_DELETION) {
+            $success = $user->getId() !== null && $user->getId() === $subject->getId() && !$this->security->isGranted(User::ROLE_SUPER_ADMIN);
+        } elseif ($this->security->isGranted(User::ROLE_SUPER_ADMIN) === true) {
             $success = true;
         } elseif($this->security->isGranted(User::ROLE_ADMIN) === true &&
                 in_array(User::ROLE_ADMIN, $subject->getRoles(), true) === false &&
