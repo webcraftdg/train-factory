@@ -24,13 +24,8 @@ class ApiUserFormType extends AbstractType
         $builder
             ->add('email')
             ->add('lastname')
-            ->add('firstname');
-            $builder->add('role', ChoiceType::class, [
-                'multiple' => false,
-                'choices' => User::getAvailableRoles($isSuperAdmin),
-                'data' =>  User::ROLE_COACH
-            ]);
-            $builder->add('plainPassword', RepeatedType::class, [
+            ->add('firstname')
+            ->add('plainPassword', RepeatedType::class, [
                 'type' => PasswordType::class,
                 'first_options' => ['label' => 'Mot de passe'],
                 'second_options' => ['label' => 'Confirmation du mot de passe'],
@@ -48,6 +43,10 @@ class ApiUserFormType extends AbstractType
         }
         if ($isAdmin === true || $isSuperAdmin === true) {
             $builder->add('active', CheckboxType::class, ['required' => false]);
+            $builder->add('role', ChoiceType::class, [
+                'multiple' => false,
+                'choices' => User::getAvailableRoles($isSuperAdmin),
+            ]);
         }
     }
 

@@ -23,10 +23,22 @@ class ResourceVisibilityValidator extends ConstraintValidator
         Constraint $constraint
     ): void {
 
-        if (
-            !is_array($value)
-            || $this->security->isGranted(User::ROLE_SUPER_ADMIN)
-        ) {
+        if ($this->security->isGranted(User::ROLE_SUPER_ADMIN)) {
+            return;
+        }
+
+        if ($value instanceof OrganizationRessourceInterface) {
+            if ($value->getVisibility() === Visibility::GLOBAL) {
+                $this->context
+                    ->buildViolation($constraint->message)
+                    ->atPath('visibility')
+                    ->addViolation();
+            }
+
+            return;
+        }
+
+        if (!is_array($value)) {
             return;
         }
 

@@ -7,6 +7,7 @@ use App\Entity\Session;
 use App\Entity\User;
 use App\Exception\HttpException;
 use App\Repository\SessionRepository;
+use App\Security\Voter\ResourceVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -26,7 +27,7 @@ final class ExportController extends AbstractController
     }
 
     #[Route('/sessions/{id}/excel', name: 'excel', methods: ['GET'])]
-    #[IsGranted(User::ROLE_TRAINEE)]
+    #[IsGranted(ResourceVoter::VIEW, subject: 'session')]
     #[OA\Get(
         path: '/api/exports/sessions/{id}/excel',
         summary: 'Exporter une séance',

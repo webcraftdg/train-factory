@@ -6,6 +6,7 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\IsTrue;
 
 class ApiAccountDeletionRequestFormType extends AbstractType
 {
@@ -14,6 +15,11 @@ class ApiAccountDeletionRequestFormType extends AbstractType
         $builder
             ->add('confirmed', CheckboxType::class, [
                 'required' => true,
+                'constraints' => [
+                    new IsTrue(
+                        message: 'Vous devez confirmer la suppression de votre compte.'
+                    )
+                ]
             ])->add('deleteOrganization', CheckboxType::class, [
                 'required' => false,
             ])->add('deleteOrganizationUsers', CheckboxType::class, [

@@ -188,7 +188,7 @@ class Notification
         return $this;
     }
 
-    public function getDateCreate(): ?\DateTime
+    public function getDateCreate(): ?DateTimeImmutable
     {
         return $this->dateCreate;
     }
@@ -200,7 +200,7 @@ class Notification
         return $this;
     }
 
-    public function getDateUpdate(): ?\DateTime
+    public function getDateUpdate(): ?DateTimeImmutable
     {
         return $this->dateUpdate;
     }
@@ -225,7 +225,7 @@ class Notification
         $this->dateUpdate = new DateTimeImmutable();
     }
 
-    public function getDateSent(): ?\DateTime
+    public function getDateSent(): ?DateTimeImmutable
     {
         return $this->dateSent;
     }

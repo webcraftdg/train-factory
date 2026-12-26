@@ -5,6 +5,7 @@ namespace App\Service;
 use App\Entity\Notification;
 use App\Entity\User;
 use App\Enum\NotificationActionStatus;
+use App\Enum\NotificationStatus;
 use App\Enum\NotificationType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -160,6 +161,9 @@ class AccountDeletionRequestService
                     ->setPayload($payload->toArray());
 
                 $user->setActive(true);
+                if ($notification->getStatus() !== NotificationStatus::COMPLETED) {
+                    $notification->setStatus(NotificationStatus::CANCELLED);
+                }
             }
         );
     }

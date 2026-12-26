@@ -251,7 +251,7 @@ final class SessionController extends AbstractController
         return $response;
     }
 
-    private function manageCloneName(Session $entity, string $suffix = null) : string
+    private function manageCloneName(Session $entity, ?string $suffix = null) : string
     {
         $name = 'Copie '.$entity->getName().(($suffix !== null ) ? '-'.$suffix : '');
         $entityExist = $this->sessionRepository->findOneBy(['name' => $name]);

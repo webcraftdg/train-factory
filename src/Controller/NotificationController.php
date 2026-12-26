@@ -9,6 +9,7 @@ use Symfony\Component\Console\Command\LockableTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 #[Route('/notification', name: 'notification_')]
 final class NotificationController extends AbstractController
@@ -34,6 +35,7 @@ final class NotificationController extends AbstractController
         string $token,
         Request $request
     ): Response {
+        $response = null;
         $notification = $this->accountDeletionRequestService
             ->findByCancellationToken($token);
 
@@ -48,13 +50,13 @@ final class NotificationController extends AbstractController
                 'notification-cancel-' . $token,
                 $request->request->getString('_token')
             )) {
-                throw $this->createAccessDeniedException(
+                throw new AccessDeniedHttpException(
                     'Jeton CSRF invalide.'
                 );
             }
 
             if (!$this->lock('app:notifications:process')) {
-                return new Response(
+                $response = new Response(
                     'Traitement en cours. Veuillez réessayer.',
                     Response::HTTP_CONFLICT
                 );
@@ -67,14 +69,16 @@ final class NotificationController extends AbstractController
                 $this->release();
             }
 
-            return $this->render(
+            $response =  $this->render(
                 'notification/cancelled.html.twig'
             );
         }
-
-        return $this->render(
-            'notification/cancel.html.twig',
-            ['token' => $token]
-        );
+        if ($response === null) {
+            $response = $this->render(
+                'notification/cancel.html.twig',
+                ['token' => $token]
+            );
+        }
+        return $response;
     }
 }

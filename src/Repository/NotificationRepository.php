@@ -118,6 +118,11 @@ class NotificationRepository extends ServiceEntityRepository
             ->delete()
             ->andWhere('n.status = :status')
             ->andWhere('n.dateUpdate <= :dateLimit')
+            ->andWhere('n.actionStatus IN (:actionStatuses)')
+            ->setParameter('actionStatuses', [
+                NotificationActionStatus::COMPLETED->value,
+                NotificationActionStatus::CANCELLED->value
+            ])
             ->setParameter('status', $status->value)
             ->setParameter('dateLimit', $dateLimit);
 
@@ -183,9 +188,9 @@ class NotificationRepository extends ServiceEntityRepository
 
 
     protected function prepareQueryBuilder(
-        NotificationStatus $status = null,
-        NotificationActionStatus $actionStatus = null,
-        NotificationType $type = null,
+        ?NotificationStatus $status = null,
+        ?NotificationActionStatus $actionStatus = null,
+        ?NotificationType $type = null,
         int $limit = 50
     ) : QueryBuilder
     {

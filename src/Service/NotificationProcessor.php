@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\Notification;
+use App\Enum\NotificationActionStatus;
 use App\Enum\NotificationStatus;
 use App\Enum\NotificationType;
 use App\Model\Notification\AccountDeletionRequestPayload;
@@ -41,10 +42,21 @@ class NotificationProcessor
 
     public function process(Notification $notification): bool
     {
+        $success = false;
+
         if ($notification->getStatus() !== NotificationStatus::PENDING) {
             throw new \LogicException(
                 'Only pending notifications can be processed.'
             );
+        }
+
+        if (
+            $notification->getType() === NotificationType::ACCOUNT_DELETION_REQUEST
+            && $notification->getActionStatus() === NotificationActionStatus::CANCELLED
+        ) {
+            $notification->setStatus(NotificationStatus::CANCELLED);
+            $this->entityManager->flush();
+            return $success;
         }
 
         $notification
@@ -53,7 +65,6 @@ class NotificationProcessor
 
         $this->entityManager->flush();
 
-        $success = false;
 
         try {
             $this->sendNotification($notification);
@@ -224,7 +235,7 @@ class NotificationProcessor
         $this->entityManager->flush();
 
         $cancellationUrl = rtrim($this->baseUrl, '/')
-            . '/account/deletion/cancel/'
+            . '/notification/cancel/'
             . $cancellationToken;
 
         $context = $payload->toArray();

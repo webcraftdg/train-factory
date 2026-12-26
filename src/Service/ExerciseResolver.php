@@ -87,8 +87,12 @@ final class ExerciseResolver
             }
             /** @var Exercise $exercise */
             $exercise->setName($item['name'] ?? '');
-            $content = $item['visibility'] ?? 'private';
-            $value = Visibility::tryFrom($content) ?? Visibility::PRIVATE;
+            $content = $item['visibility'] ?? Visibility::PRIVATE->value;
+            $value = match (true) {
+                $content instanceof Visibility => $content,
+                is_string($content) => Visibility::tryFrom($content) ?? Visibility::PRIVATE,
+                default => Visibility::PRIVATE,
+            };
             $exercise->setVisibility($value);
             $exercise->setDescription($item['description'] ?? null);
             $violations = $this->validator->validate($exercise, groups:['Default', $group]);

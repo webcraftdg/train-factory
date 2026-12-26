@@ -2,6 +2,7 @@
 
 namespace App\Command;
 
+use App\Enum\NotificationStatus;
 use App\Repository\NotificationRepository;
 use App\Service\NotificationProcessor;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -74,9 +75,14 @@ class ProcessNotificationsCommand extends Command
 
             $completed = 0;
             $errors = 0;
+            $cancelled = 0;
 
             foreach ($notifications as $notification) {
-                if ($this->notificationProcessor->process($notification) === true) {
+                $success = $this->notificationProcessor->process($notification);
+
+                if ($notification->getStatus() === NotificationStatus::CANCELLED) {
+                    ++$cancelled;
+                } elseif ($success === true) {
                     ++$completed;
                 } else {
                     ++$errors;
@@ -90,6 +96,7 @@ class ProcessNotificationsCommand extends Command
                     ['Prepared for retry', $retried],
                     ['Processed', count($notifications)],
                     ['Completed', $completed],
+                    ['Cancelled', $cancelled],
                     ['Errors', $errors],
                 ]
             );

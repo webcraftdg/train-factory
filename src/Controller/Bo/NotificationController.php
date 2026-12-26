@@ -43,7 +43,7 @@ final class NotificationController extends AbstractController
             $request->query->getString('status')
         );
         $actionStatus = NotificationActionStatus::tryFrom(
-            $request->query->getString('status')
+            $request->query->getString('actionStatus')
         );
         $type = NotificationType::tryFrom(
             $request->query->getString('type')
