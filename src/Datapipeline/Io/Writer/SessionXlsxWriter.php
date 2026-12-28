@@ -20,6 +20,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 use webcraftdg\dataPipeline\configs\PipelineConfig;
 use webcraftdg\dataPipeline\interfaces\DataWriterInterface;
 use webcraftdg\dataPipeline\exceptions\WriterException;
+use App\Service\DurationFormatter;
 
 
 class SessionXlsxWriter implements DataWriterInterface
@@ -89,7 +90,7 @@ class SessionXlsxWriter implements DataWriterInterface
         $this->configureLineStyle($sheet, $line, 'B', 'E');
         $this->mergedLine($sheet, "B{$line}:E{$line}", $session['target'].' : '.$session['description'], 'title');
         $this->configureLineStyle($sheet, $line, 'F');
-        $sheet->setCellValue("F{$line}", (string) 'Durée totale : '.($session['duration'] ?? '') . ' min');
+        $sheet->setCellValue("F{$line}", (string) 'Durée totale : '.DurationFormatter::format($session['duration']));
         $sheet->getRowDimension($line++)->setRowHeight(self::ROW_HEIGHT);
         $this->writeLine($sheet, $line, 'SALUT', 'A', 'F');
         $sheet->getRowDimension($line++)->setRowHeight(self::ROW_HEIGHT);
@@ -122,7 +123,7 @@ class SessionXlsxWriter implements DataWriterInterface
     {
         $this->configureLineStyle($sheet, $line, 'A', 'F');
         $sheet->setCellValue("A{$line}", (string) ($block['name'] ?? ''));
-        $sheet->setCellValue("F{$line}", (string) ($block['duration'] ?? '') . ' min');
+        $sheet->setCellValue("F{$line}", DurationFormatter::format($block['duration']));
         $sheet->getRowDimension($line++)->setRowHeight(self::ROW_HEIGHT);
 
         $globalDescription = trim((string) ($block['description'] ?? ''));

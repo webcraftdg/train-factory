@@ -18,9 +18,7 @@ final class ExportIntegrationTest extends DatabaseTestCase
         $b = Fixtures::exercise('B', $user);
         $activity = (new Activity())->setName('Situation')->setDuration('5')->setUser($user)->addExercise($a, 1)->addExercise($b, 0);
         $block = (new Block())->setName('Corps')->setDescription('Technique')->setUser($user)->addActivity($activity);
-        $block->setTotalDuration();
         $session = Fixtures::session($user)->addBlock($block);
-        $session->setTotalDuration();
         $this->persist($a, $b, $activity, $block, $session);
 
         $path = tempnam(sys_get_temp_dir(), 'tf_test_');

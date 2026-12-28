@@ -126,7 +126,7 @@
               </svg>
 
               <span class="font-semibold">Durée :</span>
-              <span>{{ item.duration }} min</span>
+              <span>{{ item.durationLabel }}</span>
           </div>
 
             @if (item.description) {
@@ -197,7 +197,11 @@
                 <article class="session-block">
 
                     <h2 class="block-title">
-                        {{ blockIndex + 1 }}. {{ block.name }}
+                      {{ blockIndex + 1 }}. {{ block.name }}
+
+                      <span class="ml-2 whitespace-nowrap text-sm font-medium">
+                        ({{ block.durationLabel }})
+                      </span>
                     </h2>
 
                     <div class="block-layout">

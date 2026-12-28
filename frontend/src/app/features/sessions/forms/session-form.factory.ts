@@ -16,7 +16,25 @@ import {
 } from '../models/session';
 import { Visibility } from '../../../core/models/visibility';
 
-const durationPattern = /^(?:\d+|\[\d+\+\d+\]|\d+\[\d+\+\d+\])$/;
+import {
+  SessionOptions,
+  createSessionOptions
+} from '../models/session-options';
+
+const durationPattern = /^(?:\d+|\d+\[\d+\+\d+\])$/;
+
+function validateGreeting(
+  control: AbstractControl
+): ValidationErrors | null {
+  const showGreeting = control.get('showGreeting')?.value;
+  const greetingLabel = control.get('greetingLabel')?.value ?? '';
+
+  if (showGreeting && greetingLabel.trim() === '') {
+    return { greetingRequired: true };
+  }
+
+  return null;
+}
 
 function atLeastOneActivity(
   control: AbstractControl
@@ -24,6 +42,26 @@ function atLeastOneActivity(
   return (control as FormArray).length > 0
     ? null
     : { required: true };
+}
+
+export function createSessionOptionsForm(
+  fb: FormBuilder,
+  options?: SessionOptions
+): FormGroup {
+
+  const data = options ?? createSessionOptions();
+
+  return fb.group({
+    showGreeting: fb.nonNullable.control(data.showGreeting),
+    greetingLabel: fb.nonNullable.control(data.greetingLabel, [
+      Validators.maxLength(50)
+    ]),
+    durationUnit: fb.nonNullable.control(data.durationUnit, [
+      Validators.required
+    ])
+  }, {
+    validators: [validateGreeting]
+  });
 }
 
 export function createExerciseForm(
@@ -159,7 +197,7 @@ export function createSessionForm(
             session?.visibility ?? Visibility.PRIVATE,
             [Validators.required]
         ),
-
+        options: createSessionOptionsForm(fb, session?.options),
         blocks: fb.array<FormGroup>(
             (session?.blocks ?? []).map(block =>
                 createBlockForm(fb, block)

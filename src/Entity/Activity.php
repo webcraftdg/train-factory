@@ -2,16 +2,15 @@
 
 namespace App\Entity;
 
+use App\Enum\DurationUnit;
 use App\Enum\Visibility;
 use App\Interface\OrganizationRessourceInterface;
-use App\Repository\ActivityExerciceRepository;
 use App\Repository\ActivityRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use Override;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints\Regex;
@@ -21,7 +20,7 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 #[ORM\HasLifecycleCallbacks]
 class Activity implements OrganizationRessourceInterface
 {
-    const ACTIVITY_HYDRATATION_DURATION = 2;
+    const ACTIVITY_HYDRATATION_DURATION = 120;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -49,8 +48,8 @@ class Activity implements OrganizationRessourceInterface
     #[ORM\Column(length: 20)]
     #[NotBlank(groups:['activity:create', 'activity:update'])]
     #[Regex(
-        pattern: '/^(?:\d+|\d\[\d\+\d\])$/',
-        message: 'La durée doit être un nombre ou respecter le format 2[2+1].',
+        pattern: '/^(?:\d+|\d+\[\d+\+\d+\])$/',
+        message: 'La durée doit être un nombre ou respecter le format ex : 2[2+1], 8[40+20], 3.',
         groups:['activity:create', 'activity:update']
     )]
     #[Groups(['activity:detail', 'activity:list', 'block:detail','session:detail', 'session:list', 'block:list'])]
@@ -116,17 +115,16 @@ class Activity implements OrganizationRessourceInterface
         $this->dateCreate = new DateTime();
     }
 
-    public function getDurationInMinutes(): int
+    public function getDurationInSeconds(DurationUnit $unit): int
     {
         $duration = $this->getDuration();
         $value = 0;
         if (ctype_digit($duration)) {
             $value =  (int) $duration;
-        }
-
-        if (preg_match('/^(\d+)\[(\d+)\+(\d+)\]$/', $duration, $matches)) {
+        }elseif (preg_match('/^(\d+)\[(\d+)\+(\d+)\]$/', $duration, $matches)) {
             $value =  (int) $matches[1] * ((int) $matches[2] + (int) $matches[3]);
         }
+        $value = $unit->toSeconds($value);
         if ($this->isHydration() === true) {
             $value += self::ACTIVITY_HYDRATATION_DURATION;
         }

@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\DurationUnit;
 use App\Enum\Visibility;
 use App\Interface\OrganizationRessourceInterface;
 use App\Repository\BlockRepository;
@@ -42,10 +43,6 @@ class Block implements OrganizationRessourceInterface
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     #[Groups(['block:detail', 'block:list', 'session:detail'])]
     private ?string $instruction = null;
-
-    #[ORM\Column]
-    #[Groups(['block:detail', 'block:list', 'session:detail'])]
-    private ?int $duration = null;
 
     /**
      * @var Collection<int, Session>
@@ -100,14 +97,13 @@ class Block implements OrganizationRessourceInterface
         $this->dateCreate = new DateTime();
     }
 
-    public function setTotalDuration(): void
+    public function getTotalDurationInSeconds(DurationUnit $unit): int
     {
-        $durations = $this->getActivities()->reduce(
+        return $this->getActivities()->reduce(
             fn(int $total, Activity $activity) =>
-                $total + (int) $activity->getDurationInMinutes(),
+                $total + $activity->getDurationInSeconds($unit),
             0
         );
-        $this->setDuration($durations);
     }
 
     public function __construct()
@@ -164,18 +160,6 @@ class Block implements OrganizationRessourceInterface
     public function setInstruction(?string $instruction): static
     {
         $this->instruction = $instruction;
-
-        return $this;
-    }
-
-    public function getDuration(): ?int
-    {
-        return ($this->duration) ?? 0;
-    }
-
-    public function setDuration(int $duration): static
-    {
-        $this->duration = $duration;
 
         return $this;
     }

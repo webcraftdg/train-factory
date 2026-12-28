@@ -4,6 +4,7 @@ namespace App\Entity;
 
 use App\Enum\Visibility;
 use App\Interface\OrganizationRessourceInterface;
+use App\Model\SessionOptions;
 use App\Repository\SessionRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -14,6 +15,7 @@ use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\Valid;
 
 #[ORM\Entity(repositoryClass: SessionRepository::class)]
 #[ORM\HasLifecycleCallbacks]
@@ -43,15 +45,11 @@ class Session implements OrganizationRessourceInterface
     #[Groups(['session:detail', 'session:list'])]
     private ?string $target = null;
 
-    #[ORM\Column]
-     #[Groups(['session:detail'])]
-    private ?int $duration = null;
-
     /**
      * @var Collection<int, Block>
      */
     #[ORM\ManyToMany(targetEntity: Block::class, inversedBy: 'sessions')]
-    #[Groups(['session:detail', 'session:list'])]
+    #[Groups(['session:detail'])]
     private Collection $blocks;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
@@ -80,6 +78,9 @@ class Session implements OrganizationRessourceInterface
     #[ORM\OneToMany(targetEntity: SessionPlanning::class, mappedBy: 'session')]
     private Collection $sessionPlannings;
 
+    #[ORM\Column(type:Types::JSON)]
+    private array $options = [];
+
     #[ORM\PrePersist]
     #[ORM\PreUpdate]
     public function updateTimestamp(): void
@@ -93,14 +94,16 @@ class Session implements OrganizationRessourceInterface
         $this->dateCreate = new DateTime();
     }
 
-    public function setTotalDuration(): void
+    #[Groups(['session:detail', 'session:list'])]
+    #[SerializedName('duration')]
+    public function getTotalDurationInSeconds(): int
     {
-        $durations = $this->getBlocks()->reduce(
+        $unit = $this->getOptions()->getDurationUnit();
+        return $this->getBlocks()->reduce(
             fn(int $total, Block $block) =>
-                $total + (int) $block->getDuration(),
+                $total + (int) $block->getTotalDurationInSeconds($unit),
             0
         );
-        $this->setDuration($durations);
     }
 
     public function __construct()
@@ -146,18 +149,6 @@ class Session implements OrganizationRessourceInterface
     public function setTarget(string $target): static
     {
         $this->target = $target;
-
-        return $this;
-    }
-
-    public function getDuration(): ?int
-    {
-        return $this->duration;
-    }
-
-    public function setDuration(int $duration): static
-    {
-        $this->duration = $duration;
 
         return $this;
     }
@@ -267,6 +258,7 @@ class Session implements OrganizationRessourceInterface
             'description' => $this->getDescription(),
             'target' => $this->getTarget(),
             'visibility' => $this->getVisibility()->value,
+            'options' => $this->getOptions()->toArray(),
             'blocks' => []
         ];
     }
@@ -343,5 +335,25 @@ class Session implements OrganizationRessourceInterface
             $name,
             mb_strimwidth($description, 0, 50, '...')
         );
+    }
+
+    #[Valid]
+    public function getOptions(): SessionOptions
+    {
+        return SessionOptions::fromArray($this->options);
+    }
+
+    public function setOptions(SessionOptions $options): static
+    {
+        $this->options = $options->toArray();
+
+        return $this;
+    }
+
+    #[Groups(['session:detail'])]
+    #[SerializedName('options')]
+    public function getSerializedOptions(): array
+    {
+        return $this->getOptions()->toArray();
     }
 }

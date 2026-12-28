@@ -23,7 +23,7 @@ final class SessionApiTest extends DatabaseTestCase
         self::assertResponseStatusCodeSame(201);
         $created = $this->json();
         $id = $created['id'];
-        self::assertSame(8, $created['duration']);
+        self::assertSame(480, $created['duration']);
         self::assertTrue($created['canEdit']);
         self::assertTrue(array_is_list($created['blocks']));
         self::assertTrue(array_is_list($created['blocks'][0]['activities']));
