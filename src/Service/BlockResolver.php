@@ -129,13 +129,11 @@ final class BlockResolver
                 if ($errorResolver->isValid() === false) {
                     $errors = array_merge($errors, $errorResolver->errors);
                 } else {
-                    $block->setTotalDuration();
                     $entity->addBlock($block);
                 }
 
             }
         }
-        $entity->setTotalDuration();
         return new ErrorResolver($entity, $errors);
     }
 }

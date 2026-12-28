@@ -126,7 +126,7 @@ final class ResolverTest extends TestCase
         $session = Fixtures::session();
         $result = $this->treeResolver()->resolve($data['blocks'], $session);
         self::assertTrue($result->isValid(), json_encode($result->errors));
-        self::assertSame(8, $session->getDuration());
+        self::assertSame(480, $session->getTotalDurationInSeconds());
         self::assertCount(2, $session->getSerializedBlocks()[0]->getSerializedActivities()[0]->getExercises());
     }
 
@@ -141,12 +141,12 @@ final class ResolverTest extends TestCase
 
     public function testExplicitEmptyBlocksClearsButPatchDoesNot(): void
     {
-        $session = Fixtures::session()->addBlock((new Block())->setDuration(4));
+        $session = Fixtures::session()->addBlock((new Block()));
         $resolver = $this->treeResolver();
         self::assertTrue($resolver->resolve([], $session, syncRelations: false)->isValid());
         self::assertCount(1, $session->getBlocks());
         self::assertTrue($resolver->resolve([], $session, syncRelations: true)->isValid());
         self::assertCount(0, $session->getBlocks());
-        self::assertSame(0, $session->getDuration());
+        self::assertSame(0, $session->getTotalDurationInSeconds());
     }
 }

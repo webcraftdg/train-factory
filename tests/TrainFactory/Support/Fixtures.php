@@ -69,7 +69,7 @@ final class Fixtures
     public static function session(?User $owner = null, Visibility $visibility = Visibility::PRIVATE): Session
     {
         return (new Session())->setName('Séance '.bin2hex(random_bytes(5)))
-            ->setDescription('Description séance')->setTarget('Adultes')->setDuration(0)
+            ->setDescription('Description séance')->setTarget('Adultes')
             ->setVisibility($visibility)->setUser($owner);
     }
 

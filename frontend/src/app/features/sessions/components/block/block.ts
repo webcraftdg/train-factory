@@ -11,13 +11,11 @@ import {
 import { ActivityComponent } from '../activity/activity';
 import { createActivity } from '../../models/session';
 import { VisibilitySelector } from '../../../../shared/components/visibility-selector/visibility-selector';
-
+import { DurationUnit } from '../../../../core/models/duration-unit';
 
 import {
   createActivityForm
 } from '../../forms/session-form.factory';
-
-const durationPattern = /^(?:\d+|\[\d+\+\d+\]|\d+\[\d+\+\d+\])$/;
 @Component({
   selector: 'app-block',
   standalone: true,
@@ -28,6 +26,7 @@ const durationPattern = /^(?:\d+|\[\d+\+\d+\]|\d+\[\d+\+\d+\])$/;
 export class BlockComponent {
   readonly form = input.required<FormGroup>();
   readonly index = input.required<number>();
+  readonly durationUnit = input.required<DurationUnit>();
   readonly remove = output<void>();
 
   constructor(private readonly fb: FormBuilder) {}

@@ -4,9 +4,10 @@ declare(strict_types=1);
 namespace App\Tests\TrainFactory\Unit;
 
 use App\Entity\{Activity, Block, Exercise, Notification, Session, SessionPlanning, User};
-use App\Enum\{ActiveState, NotificationStatus, NotificationType, NotificationActionStatus, Visibility};
+use App\Enum\{ActiveState, DurationUnit, NotificationStatus, NotificationType, NotificationActionStatus, Visibility};
 use App\Service\SessionNormalizer;
 use App\Datapipeline\Provider\SessionRowProvider;
+use App\Model\SessionOptions;
 use App\Tests\TrainFactory\Support\Fixtures;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\{DataProvider, Group};
@@ -16,17 +17,21 @@ final class EntityTest extends TestCase
 {
     public static function durations(): iterable
     {
-        yield 'minutes' => ['8', false, 8];
-        yield 'hydration' => ['8', true, 10];
-        yield 'rounds' => ['2[2+1]', false, 6];
-        yield 'rounds and hydration' => ['3[3+1]', true, 14];
+        yield 'seconds' => ['30', false, 30];
+        yield 'minutes' => ['480', false, 480];
+        yield 'hydration' => ['480', true, 600];
+        yield 'rounds' => ['2[120+60]', false, 360];
+        yield 'rounds and hydration' => ['3[180+60]', true, 840];
+        yield 'circuit training' => ['8[40+20]', false, 480];
+        yield 'ten rounds' => ['10[40+20]', false, 600];
         yield 'zero' => ['0', false, 0];
         yield 'invalid' => ['abc', false, 0];
     }
+
     #[DataProvider('durations')]
     public function testActivityDuration(string $duration, bool $hydration, int $expected): void
     {
-        self::assertSame($expected, (new Activity())->setDuration($duration)->setHydration($hydration)->getDurationInMinutes());
+        self::assertSame($expected, (new Activity())->setDuration($duration)->setHydration($hydration)->getDurationInSeconds(DurationUnit::SECOND));
     }
 
     public function testExerciseOrderBelongsToRelationAndNoDuplicate(): void
@@ -54,11 +59,7 @@ final class EntityTest extends TestCase
         $a = (new Activity())->setName('A')->setDuration('2[2+1]')->setHydration(true);
         $b = (new Activity())->setName('B')->setDuration('7');
         $block = (new Block())->setName('Corps')->addActivity($a)->addActivity($b);
-        $block->setTotalDuration();
         $session = Fixtures::session()->addBlock($block)->addBlock($block);
-        $session->setTotalDuration();
-        self::assertSame(15, $block->getDuration());
-        self::assertSame(15, $session->getDuration());
         self::assertCount(1, $session->getBlocks());
         $block->removeActivity($a);
         self::assertSame([$b], $block->getSerializedActivities());
@@ -154,5 +155,50 @@ final class EntityTest extends TestCase
             self::assertNotSame('', $state->getBorderClass());
             self::assertNotSame('', $state->getBadgeClass());
         }
+    }
+
+    public function testSharedBlockDurationDependsOnSessionUnit(): void
+    {
+        $activity = (new Activity())
+            ->setDuration('8[40+20]');
+
+        $block = (new Block())
+            ->addActivity($activity);
+
+        $first = (new Session())
+            ->setOptions(
+                (new SessionOptions())
+                    ->setDurationUnit(DurationUnit::MINUTE)
+            )
+            ->addBlock($block);
+
+        $second = (new Session())
+            ->setOptions(
+                (new SessionOptions())
+                    ->setDurationUnit(DurationUnit::SECOND)
+            )
+            ->addBlock($block);
+
+        self::assertSame(
+            28800,
+            $first->getTotalDurationInSeconds()
+        );
+
+        self::assertSame(
+            480,
+            $second->getTotalDurationInSeconds()
+        );
+
+        $activity->setDuration('10[40+20]');
+
+        self::assertSame(
+            36000,
+            $first->getTotalDurationInSeconds()
+        );
+
+        self::assertSame(
+            600,
+            $second->getTotalDurationInSeconds()
+        );
     }
 }
