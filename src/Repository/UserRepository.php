@@ -52,8 +52,11 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     {
         /** @var User $user */
         $user = $this->security->getUser();
-        $isSuperAdmin = $user instanceof User && in_array(User::ROLE_SUPER_ADMIN, $user->getRoles()) === true;
-        $querybuilder = $this->prepareQueryBuilder(displayAll:$isSuperAdmin);
+        $roles = $user instanceof User ? $user->getRoles() : [];
+        $isSuperAdmin = in_array(User::ROLE_SUPER_ADMIN, $roles, true);
+        $isAdmin = in_array(User::ROLE_ADMIN, $roles, true);
+        $canManageUsers = $isSuperAdmin || $isAdmin;
+        $querybuilder = $this->prepareQueryBuilder(displayAll:$canManageUsers);
         $organization = ($user instanceof User) ? $user->getOrganization() : null;
         $querybuilder = $this->paramsQueryResolver->resolve($querybuilder, 'u', $params);
         foreach($orderBy as $field => $order) {

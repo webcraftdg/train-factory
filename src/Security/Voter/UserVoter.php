@@ -7,7 +7,6 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
-use Symfony\Component\Security\Core\User\UserInterface;
 use App\Entity\User;
 
 final class UserVoter extends Voter
@@ -79,6 +78,19 @@ final class UserVoter extends Voter
         ) {
             $success = true;
         }
+
+        if ($success === true && $attribute === self::DELETE) {
+            $success = $this->canDelete($user, $subject);
+        }
         return $success;
+    }
+
+    private function canDelete(User $user, User $subject): bool
+    {
+        $isSuperAdmin = $this->security->isGranted(User::ROLE_SUPER_ADMIN);
+
+        return $user->getId() !== $subject->getId()
+            && !in_array(User::ROLE_SUPER_ADMIN, $subject->getRoles(), true)
+            && ($isSuperAdmin || $subject->isActive() === false);
     }
 }

@@ -1,8 +1,9 @@
-import { Component, inject, signal, computed} from '@angular/core';
+import { Component, inject, signal, computed, effect} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive} from '@angular/router';
 import { Auth } from '../../../core/auth/auth';
 import { Permissions } from '../../../core/auth/permissions';
 import { environment } from '../../../../environments/environment';
+import { NotificationService } from '../../../core/services/notification';
 
 @Component({
   selector: 'app-header',
@@ -19,6 +20,25 @@ export class Header {
   readonly roleLabel = computed(() => this.permission.getRoleLabel());
 
   readonly mobileMenuOpen = signal(false);
+  private readonly notificationService = inject(NotificationService);
+
+  readonly pendingAccountDeletionCount = this.notificationService.pendingAccountDeletionCount;
+
+  constructor() {
+    effect(onCleanup => {
+      this.notificationService.reset();
+
+      if (this.auth.authenticated() && this.canManageUsers()) {
+        const subscription = this.notificationService
+          .refreshPendingAccountDeletionCount()
+          .subscribe({
+            error: () => this.notificationService.reset()
+          });
+
+        onCleanup(() => subscription.unsubscribe());
+      }
+    });
+  }
 
   logout(): void {
       this.auth.logout().subscribe({
