@@ -39,8 +39,9 @@ class SessionRowProvider
             'id' => $session->getId(),
             'name' => $session->getName(),
             'description' => $session->getDescription(),
-            'duration' => $session->getDuration(),
+            'duration' => $session->getTotalDurationInSeconds(),
             'target' => $session->getTarget(),
+            'options' => $session->getOptions()->toArray(),
             'blocks' => $this->getBlocks($session)
         ];
     }
@@ -52,22 +53,23 @@ class SessionRowProvider
      *
      * @return array
      */
-    protected function getBlocks(Session $session) : array
+    protected function getBlocks(Session $session): array
     {
         $blocks = [];
-        $orderedBlocks = $session->getOrderedBlocks();
-        /** @var Block $block */
-        foreach($orderedBlocks as $block) {
+        $unit = $session->getOptions()->getDurationUnit();
+
+        foreach ($session->getOrderedBlocks() as $block) {
             $blocks[] = [
                 'id' => $block->getId(),
                 'name' => $block->getName(),
-                'duration' => $block->getDuration(),
+                'duration' => $block->getTotalDurationInSeconds($unit),
                 'description' => $block->getDescription(),
                 'objective' => $block->getObjective(),
                 'instruction' => $block->getInstruction(),
                 'activities' => $this->getActivities($block)
             ];
         }
+
         return $blocks;
     }
 

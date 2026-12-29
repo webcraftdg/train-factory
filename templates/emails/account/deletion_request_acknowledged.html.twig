@@ -1,0 +1,37 @@
+{% extends 'emails/base.html.twig' %}
+
+{% block title %}Confirmation de votre demande de suppression{% endblock %}
+
+{% block content %}
+    <h2>Votre demande de suppression de compte</h2>
+
+    <p>Bonjour {{ firstname }},</p>
+
+    <p>Nous vous confirmons la réception de votre demande de suppression de compte TrainFactory.</p>
+
+    <p>Votre compte est désormais désactivé.</p>
+
+    <p>Vous disposez d'un délai de réflexion de {{ reflectionDays }} jours.</p>
+
+    <ul>
+        <li>Date de la demande : {{ dateRequest|date('d/m/Y à H:i', 'Europe/Paris') }}</li>
+        <li>Suppression normalement possible à partir du : {{ dateEligible|date('d/m/Y à H:i', 'Europe/Paris') }}</li>
+    </ul>
+
+    <p>Si vous changez d'avis, vous pouvez annuler votre demande tant que le traitement définitif de votre compte n'a pas commencé.</p>
+
+    <p style="margin: 30px 0; text-align: center;">
+        <a href="{{ cancellationUrl }}"
+           style="display: inline-block; padding: 14px 24px; background-color: #0f172a; color: #ffffff; text-decoration: none; border-radius: 6px;">
+            Annuler ma demande de suppression
+        </a>
+    </p>
+
+    <p>Si le bouton ne fonctionne pas, copiez le lien suivant dans votre navigateur :</p>
+
+    <p style="font-size: 12px; overflow-wrap: anywhere;">
+        {{ cancellationUrl }}
+    </p>
+
+    <p>Une fois votre compte définitivement supprimé, vous recevrez un e-mail de confirmation.</p>
+{% endblock %}

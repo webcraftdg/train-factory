@@ -72,10 +72,86 @@
                       label="Visibilité de la séance"
                 />
         </div>
+        <!-- Options de la séance -->
+        <div formGroupName="options"
+            class="border-t border-slate-200 bg-slate-50 p-4">
 
-        <div class="border-t border-slate-300 bg-slate-800 py-2 text-center font-bold tracking-widest text-white">
-          SALUT
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+
+            <h2 class="text-sm font-bold text-slate-800">
+              Options de la séance
+            </h2>
+
+            <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+
+              <input type="checkbox"
+                    formControlName="showGreeting"
+                    class="h-5 w-5 shrink-0 cursor-pointer accent-blue-600">
+
+              Afficher une formule d'accueil
+
+            </label>
+
+          </div>
+
+          <div class="grid items-start gap-4 md:grid-cols-2">
+
+            @if (options.get('showGreeting')?.value) {
+
+              <div>
+                <label for="greetingLabel"
+                      class="mb-1 block text-sm font-semibold text-slate-700">
+                  Intitulé
+                </label>
+
+                <input id="greetingLabel"
+                      formControlName="greetingLabel"
+                      maxlength="50"
+                      placeholder="Ex. SALUT, BONJOUR..."
+                      [attr.aria-invalid]="options.hasError('greetingRequired') ? 'true' : null"
+                      class="h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm outline-none focus:border-blue-500">
+
+                @if (options.get('greetingLabel')?.touched
+                    && options.hasError('greetingRequired')) {
+                  <p class="mt-1 text-xs text-red-600">
+                    L'intitulé est obligatoire.
+                  </p>
+                }
+              </div>
+
+            }
+
+            <div>
+              <label for="durationUnit"
+                    class="mb-1 block text-sm font-semibold text-slate-700">
+                Unité de durée des activités
+              </label>
+
+              <select id="durationUnit"
+                      formControlName="durationUnit"
+                      class="h-11 w-full cursor-pointer rounded-md border border-slate-300 bg-white px-3 text-sm outline-none focus:border-blue-500">
+
+                <option [value]="DurationUnit.MINUTE">Minutes</option>
+                <option [value]="DurationUnit.SECOND">Secondes</option>
+
+              </select>
+
+              <p class="mt-1 text-xs text-slate-500">
+                Unité utilisée pour la saisie des durées.
+              </p>
+            </div>
+
+          </div>
+
         </div>
+
+
+        <!-- SALUT -->
+        @if (options.get('showGreeting')?.value) {
+          <div class="border-t border-slate-300 bg-slate-800 py-2 text-center font-bold tracking-widest text-white">
+            {{ options.get('greetingLabel')?.value }}
+          </div>
+        }
       </div>
 
       <!-- Parties de la séance -->
@@ -85,6 +161,7 @@
           <app-block
             [form]="block"
             [index]="i"
+            [durationUnit]="durationUnit"
             (remove)="removeBlock(i)"
           />
         }
@@ -105,9 +182,11 @@
       </div>
 
       <!-- Fin de séance -->
-      <div class="rounded-lg bg-slate-800 py-3 text-center font-bold tracking-widest text-white">
-        SALUT
-      </div>
+     @if (options.get('showGreeting')?.value) {
+        <div class="border-t border-slate-300 bg-slate-800 py-2 text-center font-bold tracking-widest text-white">
+          {{ options.get('greetingLabel')?.value }}
+        </div>
+      }
 
       <!-- Actions -->
       <div class="flex flex-wrap justify-end gap-3 pt-4">

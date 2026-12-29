@@ -1,0 +1,19 @@
+{% extends 'emails/base.html.twig' %}
+
+{% block title %}Confirmation de l'annulation de votre demande{% endblock %}
+
+{% block content %}
+    <h2>Votre demande de suppression a été annulée</h2>
+
+    <p>Bonjour {{ firstname }},</p>
+
+    <p>Nous vous confirmons l'annulation de votre demande de suppression de compte TrainFactory.</p>
+
+    {% if accountActive %}
+        <p>Votre compte a été réactivé et vous pouvez désormais vous reconnecter normalement.</p>
+    {% else %}
+        <p>Votre compte reste désactivé pour un autre motif. Veuillez contacter votre administrateur.</p>
+    {% endif %}
+
+    <p>Vos ressources n'ont fait l'objet d'aucune suppression ni d'aucun transfert dans le cadre de cette demande.</p>
+{% endblock %}

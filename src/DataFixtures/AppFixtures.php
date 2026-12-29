@@ -9,7 +9,6 @@ use App\Entity\Session;
 use App\Entity\User;
 use App\Repository\ActivityRepository;
 use App\Repository\ExerciseRepository;
-use DateTime;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use Faker\Factory;
@@ -88,7 +87,6 @@ class AppFixtures extends Fixture
             $exercise = (new Exercise())
                 ->setName($name)
                 ->setUser($userAdmin)
-                ->setPosition($position)
                 ->setDescription($descript);
             $manager->persist($exercise);
         }
@@ -163,12 +161,12 @@ trajectoir circulaire', 'objective' => 'situation aménagée.'],
             if ($exr1 !== null) {
                 $exr1->setPosition(1);
                 $manager->persist($exr1);
-                $activity->addExercise($exr1);
+                $activity->addExercise($exr1, 0);
             }
             if ($exer2 !== null) {
                 $exer2->setPosition(1);
                 $manager->persist($exer2);
-                $activity->addExercise($exer2);
+                $activity->addExercise($exer2, 1);
             }
 
             $manager->persist($activity);
@@ -188,12 +186,12 @@ trajectoir circulaire', 'objective' => 'situation aménagée.'],
             if ($exr1 !== null) {
                 $exr1->setPosition(1);
                 $manager->persist($exr1);
-                $activity->addExercise($exr1);
+                $activity->addExercise($exr1, 1);
             }
             if ($exer2 !== null) {
                 $exer2->setPosition(1);
                 $manager->persist($exer2);
-                $activity->addExercise($exer2);
+                $activity->addExercise($exer2, 2);
             }
             $activity->setDuration('2[2+1]');
             $manager->persist($activity);
@@ -209,7 +207,7 @@ trajectoir circulaire', 'objective' => 'situation aménagée.'],
             if ($exr1 !== null) {
                 $exr1->setPosition(1);
                 $manager->persist($exr1);
-                $activity->addExercise($exr1);
+                $activity->addExercise($exr1, 1);
             }
             $activity->setDuration('4[2+1]');
             $manager->persist($activity);
@@ -229,8 +227,7 @@ trajectoir circulaire', 'objective' => 'situation aménagée.'],
             $block = (new Block())
             ->setUser($userAdmin)
                 ->setName($blocName)
-                ->setDescription($options[0])
-                ->setDuration(30);
+                ->setDescription($options[0]);
             /** @var Activity $activity */
             foreach($recapActiviy[$blocName] as $activity) {
                 if ($activity !== null) {
@@ -248,7 +245,6 @@ trajectoir circulaire', 'objective' => 'situation aménagée.'],
                 ->setName($sessionName)
                 ->setUser($userAdmin)
                 ->setDescription($options[0])
-                ->setDuration(90)
                 ->setTarget($options[1]);
                 $position = 1;
                 /**@var Block $block */

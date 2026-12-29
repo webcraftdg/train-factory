@@ -4,6 +4,7 @@ namespace App\Form\Api;
 
 use App\Entity\User;
 use App\Enum\Visibility;
+use App\Form\SessionOptionsType;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
@@ -27,6 +28,11 @@ class ApiSessionType extends AbstractType
             ->add('name', TextType::class, ['required' => true])
             ->add('description', TextareaType::class, ['required' => false])
             ->add('target', TextType::class, ['required' => true])
+            ->add('options', SessionOptionsType::class, [
+                'required' => false,
+                'by_reference' => false,
+                'error_bubbling' => false,
+            ])
             ->add('blocks', CollectionType::class, [
                 'entry_type' => ApiBlockType::class,
                 'mapped' => false,

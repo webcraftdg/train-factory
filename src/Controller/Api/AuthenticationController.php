@@ -3,6 +3,7 @@
 namespace App\Controller\Api;
 
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
+use App\Service\RefreshTokenService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Routing\Attribute\Route;
 use OpenApi\Attributes as OA;
@@ -76,13 +77,13 @@ final class AuthenticationController extends AbstractController
             )
         ]
     )]
-    public function logout(Request $request, RefreshTokenManagerInterface $refreshTokenManager) : Response
+    public function logout(
+        Request $request,
+        RefreshTokenService $refreshTokenService
+    ) : Response
     {
         $token = $request->cookies->get('refresh_token');
-        $refreshToken = ($token !== null) ? $refreshTokenManager->get($token) : null;
-        if ($refreshToken !== null) {
-            $refreshTokenManager->delete($refreshToken);
-        }
+        $refreshTokenService->revoke($token);
         $response = new Response(null, Response::HTTP_NO_CONTENT);
         $response->headers->clearCookie('refresh_token', '/api');
         return $response;

@@ -1,0 +1,24 @@
+{% extends 'emails/base.html.twig' %}
+
+{% block title %}Demande de suppression de compte{% endblock %}
+
+{% block content %}
+    <h2>Nouvelle demande de suppression de compte</h2>
+
+    <p>Bonjour,</p>
+
+    <p>Un utilisateur a demandé la suppression de son compte TrainFactory.</p>
+
+    <ul>
+        <li>Utilisateur : {{ firstname }} {{ lastname }}</li>
+        <li>Organisation : {{ organizationName }}</li>
+        <li>Date de la demande : {{ dateRequest|date('d/m/Y à H:i', 'Europe/Paris') }}</li>
+        <li>Suppression possible à partir du : {{ dateEligible|date('d/m/Y à H:i', 'Europe/Paris') }}</li>
+    </ul>
+
+    <p>Le compte de cet utilisateur a été désactivé.</p>
+
+    <p>Vous pouvez consulter cette demande depuis votre espace d'administration.</p>
+
+    <p>Merci de respecter le délai de réflexion avant de procéder à la suppression définitive.</p>
+{% endblock %}

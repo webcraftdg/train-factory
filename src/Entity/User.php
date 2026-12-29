@@ -63,7 +63,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?string $password = null;
 
     #[Assert\NotBlank(groups:['user:create', 'user:registration'])]
-    #[Assert\Length(min: 8, groups:['user:create', 'user:update'])]
+    #[Assert\Length(
+        min: 8,
+        minMessage: 'Le mot de passe doit contenir au moins {{ limit }} caractères.',
+        groups: ['user:create', 'user:update', 'user:registration']
+    )]
     private ?string $plainPassword = null;
 
     #[ORM\Column(length: 512)]

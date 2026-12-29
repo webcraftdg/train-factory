@@ -2,21 +2,137 @@ name: TrainFactory - CI/CD
 
 on:
   push:
+    branches:
+      - devel
+      - master
     tags:
       - 'v*'
 
 permissions:
   contents: read
 
-concurrency:
-  group: trainfactory-production
-  cancel-in-progress: false
-
 jobs:
+
+  # ==========================================
+  # 1. TESTS AUTOMATISES
+  # ==========================================
+
+  tests:
+    name: TrainFactory - PHPUnit Tests
+    runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci_root_password
+          MARIADB_DATABASE: trainfactory_test
+          MARIADB_USER: trainfactory
+          MARIADB_PASSWORD: ci_test_password
+        ports:
+          - '3307:3306'
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      APP_ENV: test
+      APP_DEBUG: 1
+      APP_SECRET: ci_test_secret
+
+      TRAINFACTORY_TEST_DB: '1'
+
+      DATABASE_URL: 'mysql://trainfactory:ci_test_password@127.0.0.1:3307/trainfactory?charset=utf8mb4'
+
+      JWT_SECRET_KEY: ${{ github.workspace }}/config/jwt/private.pem
+      JWT_PUBLIC_KEY: ${{ github.workspace }}/config/jwt/public.pem
+      JWT_PASSPHRASE: ci_test_passphrase
+
+      MAILER_DSN: 'null://null'
+      MAILER_DNS: 'null://null'
+      MAILER_CONTACT: contact@example.test
+      MAILER_DEST: admin@example.test
+      MAILER_FROM_NAME: TrainFactory-CI
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, pdo_mysql, zip, gd, dom, xml
+          coverage: none
+          tools: composer:v2
+
+      - name: Configure Composer authentication
+        env:
+          GH_TOKEN: ${{ secrets.TOKEN_GITHUB }}
+        run: |
+          if [ -n "$GH_TOKEN" ]; then
+            composer config --global github-oauth.github.com "$GH_TOKEN"
+          fi
+
+      - name: Install dependencies including dev
+        run: |
+          composer install \
+            --no-scripts \
+            --no-interaction \
+            --prefer-dist \
+            --no-progress
+
+      - name: Generate test JWT keys
+        run: |
+          mkdir -p config/jwt
+
+          php bin/console lexik:jwt:generate-keypair \
+            --env=test \
+            --skip-if-exists
+
+      - name: Initialize test database
+        run: |
+          php bin/console doctrine:migrations:migrate \
+            --env=test \
+            --no-interaction
+
+      - name: Validate Doctrine schema
+        run: |
+          php bin/console doctrine:schema:validate --env=test
+
+      - name: Prepare Symfony assets
+        run: |
+          php bin/console assets:install public --env=test
+          php bin/console importmap:install --env=test
+          php bin/console tailwind:build --minify --env=test
+          php bin/console asset-map:compile --env=test
+
+      - name: Run PHPUnit tests
+        run: |
+          vendor/bin/phpunit \
+            -c phpunit.trainfactory.xml \
+            --display-all-issues \
+            --fail-on-all-issues \
+            --fail-on-empty-test-suite
+
+  # ==========================================
+  # 2. DEPLOIEMENT PRODUCTION
+  # ==========================================
 
   deploy:
     name: Deploy TrainFactory to OVH
     runs-on: ubuntu-latest
+
+    needs: tests
+
+    if: startsWith(github.ref, 'refs/tags/v')
+
+    concurrency:
+      group: trainfactory-production
+      cancel-in-progress: false
 
     env:
       APP_ENV: prod
@@ -26,7 +142,7 @@ jobs:
     steps:
 
       # ==========================================
-      # 1. VERIFICATION DE LA VERSION
+      # 2.1 VERIFICATION DE LA VERSION
       # ==========================================
 
       - name: Checkout repository
@@ -44,7 +160,7 @@ jobs:
           fi
 
       # ==========================================
-      # 2. SYMFONY
+      # 2.2 SYMFONY
       # ==========================================
 
       - name: Setup PHP 8.4
@@ -86,7 +202,7 @@ jobs:
         run: php bin/console asset-map:compile
 
       # ==========================================
-      # 3. ANGULAR
+      # 2.3 ANGULAR
       # ==========================================
 
       - name: Setup Node.js
@@ -110,7 +226,7 @@ jobs:
           ls -lh public/angular/
 
       # ==========================================
-      # 4. DEPLOIEMENT OVH
+      # 2.4 DEPLOIEMENT OVH
       # ==========================================
 
       - name: Deploy to OVH
@@ -132,11 +248,14 @@ jobs:
             **/tests/**
             **/.env.local
             **/.env.*.local
+            **/.env.test
             **/var/cache/**
             **/var/log/**
             **/var/tailwind/**
+            **/var/coverage/**
             **/phpunit.xml
             **/phpunit.xml.dist
             **/phpunit.dist.xml
+            **/phpunit.trainfactory.xml
             **/.phpunit.cache/**
             **/config/jwt/*.pem

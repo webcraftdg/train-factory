@@ -73,6 +73,25 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         return $querybuilder;
     }
 
+    public function findActiveByRole(
+        string $role,
+        ?Organization $organization = null
+    ): ?User {
+        $queryBuilder = $this->prepareQueryBuilder()
+            ->andWhere('u.roles LIKE :role')
+            ->setParameter('role', '%"'.$role.'"%')
+            ->orderBy('u.id', 'ASC')
+            ->setMaxResults(1);
+
+        if ($organization instanceof Organization) {
+            $queryBuilder
+                ->andWhere('u.organization = :organization')
+                ->setParameter('organization', $organization);
+        }
+
+        return $queryBuilder->getQuery()->getOneOrNullResult();
+    }
+
     /**
      * prepare quesry builder
      *

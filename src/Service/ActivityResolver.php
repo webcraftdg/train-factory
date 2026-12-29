@@ -89,7 +89,11 @@ final class ActivityResolver
             $activity->setDuration($item['duration'] ?? null);
             $activity->setHydration($item['hydration'] ?? false);
             $content = $item['visibility'] ?? 'private';
-            $value = Visibility::tryFrom($content) ?? Visibility::PRIVATE;
+            $value = match (true) {
+                $content instanceof Visibility => $content,
+                is_string($content) => Visibility::tryFrom($content) ?? Visibility::PRIVATE,
+                default => Visibility::PRIVATE,
+            };
             $activity->setVisibility($value);
             $activity->setSeparatorAfter($item['separatorAfter'] ?? false);
             $violations = $this->validator->validate($activity, groups:['Default', $group]);

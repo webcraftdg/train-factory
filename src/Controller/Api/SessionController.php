@@ -55,7 +55,7 @@ final class SessionController extends AbstractController
                     items: new OA\Items(
                         ref: new Model(
                             type: ApiSessionType::class,
-                            groups: ['session:detail']
+                            groups: ['session:list']
                         )
                     )
                 )
@@ -65,7 +65,7 @@ final class SessionController extends AbstractController
     public function list(#[CurrentUser] $user): JsonResponse
     {
         $entities = $this->sessionRepository->createQueryFindWithConditions($user)->getQuery()->getResult();
-        return $this->json($entities, JsonResponse::HTTP_OK, context:['groups' => ['session:detail']]);
+        return $this->json($entities, JsonResponse::HTTP_OK, context:['groups' => ['session:list']]);
     }
 
     #[Route('/{id}', name: 'get', methods:['GET'])]
@@ -251,7 +251,7 @@ final class SessionController extends AbstractController
         return $response;
     }
 
-    private function manageCloneName(Session $entity, string $suffix = null) : string
+    private function manageCloneName(Session $entity, ?string $suffix = null) : string
     {
         $name = 'Copie '.$entity->getName().(($suffix !== null ) ? '-'.$suffix : '');
         $entityExist = $this->sessionRepository->findOneBy(['name' => $name]);

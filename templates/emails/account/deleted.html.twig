@@ -1,0 +1,17 @@
+{% extends 'emails/base.html.twig' %}
+
+{% block title %}Confirmation de suppression de votre compte{% endblock %}
+
+{% block content %}
+    <h2>Votre compte a été supprimé</h2>
+
+    <p>Bonjour {{ firstname }},</p>
+
+    <p>Nous vous confirmons que votre compte TrainFactory a été définitivement supprimé le {{ dateDeleted|date('d/m/Y à H:i', 'Europe/Paris') }}.</p>
+
+    <p>Les données personnelles associées à votre compte ont été traitées conformément à notre politique de confidentialité.</p>
+
+    <p>Cette opération est définitive et votre ancien compte ne pourra plus être réactivé.</p>
+
+    <p>Nous vous remercions d'avoir utilisé TrainFactory.</p>
+{% endblock %}

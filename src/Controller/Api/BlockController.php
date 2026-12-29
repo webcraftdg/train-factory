@@ -182,7 +182,6 @@ final class BlockController extends AbstractController
             if ($errorResolver->isValid() === false) {
                 $response = $this->json($errorResolver->errors, JsonResponse::HTTP_BAD_REQUEST);
             } else {
-                $entity->setTotalDuration();
                 $violations = $this->validator->validate(
                     $entity,
                     groups: ['block:activities']

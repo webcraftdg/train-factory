@@ -1,4 +1,8 @@
 import { Visibility } from "../../../core/models/visibility";
+import {
+  SessionOptions,
+  createSessionOptions
+} from './session-options';
 
 export interface Exercise {
   id: number | null;
@@ -30,6 +34,7 @@ export interface Block {
   instruction: string;
   activities: Activity[];
   visibility: Visibility;
+  readonly durationLabel?: string | null;
   canEdit:boolean;
 }
 
@@ -39,8 +44,10 @@ export interface Session {
   description: string;
   target: string;
   duration: number;
+  readonly durationLabel?: string | null;
   blocks: Block[];
   visibility: Visibility;
+  options:SessionOptions;
   createdBy:string;
   canEdit:boolean;
 }
@@ -93,6 +100,7 @@ export function createSession(): Session {
     duration:0,
     blocks: [],
     visibility: Visibility.PRIVATE,
+    options: createSessionOptions(),
     createdBy : '',
     canEdit: false
   };

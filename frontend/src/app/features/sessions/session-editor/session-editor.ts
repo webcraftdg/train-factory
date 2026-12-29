@@ -22,6 +22,7 @@ import { ExerciseService } from '../../../core/api/exercises';
 import { Permissions } from '../../../core/auth/permissions';
 import { Visibility } from '../../../core/models/visibility';
 import { VisibilitySelector } from '../../../shared/components/visibility-selector/visibility-selector';
+import { DurationUnit } from '../../../core/models/duration-unit';
 
 @Component({
   selector: 'app-session-editor',
@@ -37,6 +38,7 @@ export class SessionEditor {
   private readonly permissions = inject(Permissions);
   private readonly cdr = inject(ChangeDetectorRef);
   readonly Visibility = Visibility;
+  readonly DurationUnit = DurationUnit;
   readonly availableVisibilities = this.permissions.getAvailableVisibilities();
 
   readonly saving = signal(false);
@@ -76,6 +78,13 @@ export class SessionEditor {
   get blocks(): FormArray<FormGroup> {
     return this.form.get('blocks') as FormArray<FormGroup>;
   }
+  get options(): FormGroup {
+    return this.form.get('options') as FormGroup;
+  }
+
+  get durationUnit(): DurationUnit {
+    return this.options.get('durationUnit')?.value as DurationUnit;
+  }
 
   addBlock(name = ''): FormGroup {
     const block = createBlock();
@@ -101,7 +110,7 @@ export class SessionEditor {
 
       requestAnimationFrame(() => {
         const firstInvalid = document.querySelector<HTMLElement>(
-          'input.ng-invalid, textarea.ng-invalid, select.ng-invalid'
+          'input.ng-invalid, textarea.ng-invalid, select.ng-invalid, input[aria-invalid="true"]'
         );
 
         firstInvalid?.scrollIntoView({

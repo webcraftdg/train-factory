@@ -95,7 +95,11 @@ final class BlockResolver
             $block->setObjective($item['objective'] ?? null);
             $block->setInstruction($item['instruction'] ?? null);
             $content = $item['visibility'] ?? 'private';
-            $value = Visibility::tryFrom($content) ?? Visibility::PRIVATE;
+            $value = match (true) {
+                $content instanceof Visibility => $content,
+                is_string($content) => Visibility::tryFrom($content) ?? Visibility::PRIVATE,
+                default => Visibility::PRIVATE,
+            };
             $block->setVisibility($value);
             $violations = $this->validator->validate($block, groups:['Default', $group]);
             if (count($violations) > 0) {
@@ -125,13 +129,11 @@ final class BlockResolver
                 if ($errorResolver->isValid() === false) {
                     $errors = array_merge($errors, $errorResolver->errors);
                 } else {
-                    $block->setTotalDuration();
                     $entity->addBlock($block);
                 }
 
             }
         }
-        $entity->setTotalDuration();
         return new ErrorResolver($entity, $errors);
     }
 }

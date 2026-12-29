@@ -13,6 +13,7 @@ import { VisibilitySelector } from '../../../../shared/components/visibility-sel
 import { ExerciseService } from '../../../../core/api/exercises';
 import { ExerciseSelectorComponent } from '../../../../components/exercise-selector/exercise-selector';
 import { ExerciseCreateComponent } from '../../../../components/exercise-create/exercise-create';
+import { DurationUnit } from '../../../../core/models/duration-unit';
 
 type ExerciseForm = FormGroup<{
   id: FormControl<number | null>;
@@ -31,6 +32,8 @@ type ExerciseForm = FormGroup<{
 })
 export class ActivityComponent  implements OnInit {
   readonly form = input.required<FormGroup>();
+  readonly durationUnit = input.required<DurationUnit>();
+  readonly DurationUnit = DurationUnit;
   readonly remove = output<void>();
   readonly mobileIndex = input(0);
   readonly mobileCollapsed = signal(false);
