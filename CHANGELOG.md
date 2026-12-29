@@ -1,6 +1,15 @@
 CHANGELOG
 =========
 
+Release v3.1.0 29/12/2026 <davidg@webcraftdg.fr>
+------------------------------------------------
+
+* Add request user delete
+* Add options in Session
+* Add tests
+* Add test in ..github/deploy.yml
+
+
 Release v3.0.0 20/12/2026 <davidg@webcraftdg.fr>
 ------------------------------------------------
 
