@@ -20,12 +20,7 @@ class ApiAccountDeletionRequestFormType extends AbstractType
                         message: 'Vous devez confirmer la suppression de votre compte.'
                     )
                 ]
-            ])->add('deleteOrganization', CheckboxType::class, [
-                'required' => false,
-            ])->add('deleteOrganizationUsers', CheckboxType::class, [
-                'required' => false,
-            ])
-        ;
+            ]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

@@ -12,6 +12,7 @@ use DateTimeImmutable;
 use Doctrine\ORM\QueryBuilder;
 use App\Entity\User;
 use Doctrine\DBAL\Query\QueryBuilder as DbalQueryBuilder;
+use SortDirection;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
@@ -35,8 +36,8 @@ class NotificationRepository extends ServiceEntityRepository
         $queryBuilder = $this->prepareQueryBuilder(
             status: NotificationStatus::PENDING,
             limit: $limit);
-        return $queryBuilder->orderBy('n.dateCreate', 'ASC')
-            ->addOrderBy('n.id', 'ASC')
+        return $queryBuilder->orderBy('n.dateCreate', SortDirection::Ascending)
+            ->addOrderBy('n.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -70,7 +71,7 @@ class NotificationRepository extends ServiceEntityRepository
             ->andWhere('n.dateUpdate <= :dateLimit')
             ->setParameter('maxAttempts', $maxAttempts)
             ->setParameter('dateLimit', $dateLimit)
-            ->orderBy('n.dateUpdate', 'ASC')
+            ->orderBy('n.dateUpdate', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -87,7 +88,7 @@ class NotificationRepository extends ServiceEntityRepository
             limit: $limit);
         return $queryBuilder->andWhere('n.dateUpdate <= :dateLimit')
             ->setParameter('dateLimit', $dateLimit)
-            ->orderBy('n.dateUpdate', 'ASC')
+            ->orderBy('n.dateUpdate', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -108,8 +109,8 @@ class NotificationRepository extends ServiceEntityRepository
             limit:$limit);
 
         return $qb
-            ->orderBy('n.dateCreate', 'DESC')
-            ->addOrderBy('n.id', 'DESC')
+            ->orderBy('n.dateCreate', SortDirection::Descending)
+            ->addOrderBy('n.id', SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }

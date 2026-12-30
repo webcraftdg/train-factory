@@ -13,16 +13,18 @@ use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\MockObject\Stub;
 
 final class AccountDeletionRequestServiceTest extends TestCase
 {
     private function createService(
-        ?EntityManagerInterface $em = null,
+        (EntityManagerInterface&Stub)|null $em = null,
         ?NotificationRepository $notifications = null,
         ?UserRepository $users = null,
         ?NotificationService $notificationService = null,
         ?RefreshTokenService $refresh = null
-    ): AccountDeletionRequestService {
+    ): AccountDeletionRequestService
+{
         $em ??= $this->createStub(EntityManagerInterface::class);
         $em->method('wrapInTransaction')->willReturnCallback(
             static fn(callable $callback) => $callback($em)
@@ -40,15 +42,15 @@ final class AccountDeletionRequestServiceTest extends TestCase
 
     public static function recipients(): iterable
     {
-        yield 'creator -> club admin' => [User::ROLE_CREATOR, true, true, false, false];
-        yield 'coach -> club admin' => [User::ROLE_COACH, true, true, false, false];
-        yield 'trainee -> fallback' => [User::ROLE_TRAINEE, true, false, false, false];
-        yield 'admin -> system' => [User::ROLE_ADMIN, true, true, true, true];
-        yield 'without org -> system' => [User::ROLE_CREATOR, false, false, false, false];
+        yield 'creator -> club admin' => [User::ROLE_CREATOR, true, true];
+        yield 'coach -> club admin' => [User::ROLE_COACH, true, true];
+        yield 'trainee -> fallback' => [User::ROLE_TRAINEE, true, false];
+        yield 'admin -> system' => [User::ROLE_ADMIN, true, true];
+        yield 'without org -> system' => [User::ROLE_CREATOR, false, false];
     }
 
     #[DataProvider('recipients')]
-    public function testRequestDisablesAccountAndCreatesSingleNotification(string $role, bool $hasOrg, bool $localAdmin, bool $deleteOrg, bool $deleteUsers): void
+    public function testRequestDisablesAccountAndCreatesSingleNotification(string $role, bool $hasOrg, bool $localAdmin): void
     {
         $em = $this->createMock(EntityManagerInterface::class);
         $notifications = $this->createMock(NotificationRepository::class);
@@ -70,7 +72,7 @@ final class AccountDeletionRequestServiceTest extends TestCase
             ->willReturnCallback(static fn($email, $type, $payload) => (new Notification())->setEmail($email)->setType($type)->setPayload($payload));
         $refresh->expects(self::once())->method('revokeAll')->with($user);
         $service = $this->createService($em, $notifications, $users, $notificationService, $refresh);
-        $notification = $service->create($user, $deleteOrg, $deleteUsers);
+        $notification = $service->create($user);
         self::assertFalse($user->isActive());
         self::assertSame(NotificationActionStatus::PENDING, $notification->getActionStatus());
         self::assertSame(NotificationStatus::PENDING, $notification->getStatus());
@@ -78,24 +80,21 @@ final class AccountDeletionRequestServiceTest extends TestCase
         self::assertSame(42, $payload->getUserId());
         self::assertSame($user->getEmail(), $payload->getEmail());
         self::assertSame($org?->getId(), $payload->getOrganizationId());
-        self::assertSame($deleteOrg, $payload->isDeleteOrganization());
-        self::assertSame($deleteUsers, $payload->isDeleteOrganizationUsers());
+        self::assertArrayNotHasKey('deleteOrganization', $notification->getPayload());
+        self::assertArrayNotHasKey('deleteOrganizationUsers', $notification->getPayload());
         self::assertEquals($payload->getDateRequest()->modify('+7 days'), $payload->getDateEligible());
     }
 
     public static function invalidRequests(): iterable
     {
-        yield 'super admin' => [User::ROLE_SUPER_ADMIN, false, true, false, false, false, 403];
-        yield 'creator cannot delete club' => [User::ROLE_CREATOR, true, true, true, false, false, 403];
-        yield 'admin without club' => [User::ROLE_ADMIN, false, true, true, false, false, 403];
-        yield 'delete users without club' => [User::ROLE_ADMIN, true, true, false, true, false, 400];
-        yield 'duplicate' => [User::ROLE_CREATOR, true, true, false, false, true, 409];
-        yield 'inactive' => [User::ROLE_CREATOR, true, false, false, false, false, 403];
-        yield 'no responsible recipient' => [User::ROLE_CREATOR, true, true, false, false, false, 503];
+        yield 'super admin' => [User::ROLE_SUPER_ADMIN, false, true, false, 403];
+        yield 'duplicate' => [User::ROLE_CREATOR, true, true, true, 409];
+        yield 'inactive' => [User::ROLE_CREATOR, true, false, false, 403];
+        yield 'no responsible recipient' => [User::ROLE_CREATOR, true, true, false, 503];
     }
 
     #[DataProvider('invalidRequests')]
-    public function testInvalidRequestDoesNotCreateNotificationOrRevoke(string $role, bool $hasOrg, bool $active, bool $deleteOrg, bool $deleteUsers, bool $duplicate, int $code): void
+    public function testInvalidRequestDoesNotCreateNotificationOrRevoke(string $role, bool $hasOrg, bool $active, bool $duplicate, int $code): void
     {
         $notifications = $this->createStub(NotificationRepository::class);
         $users = $this->createStub(UserRepository::class);
@@ -115,7 +114,7 @@ final class AccountDeletionRequestServiceTest extends TestCase
             refresh: $refresh
         );
         try {
-            $service->create($user, $deleteOrg, $deleteUsers);
+            $service->create($user);
             self::fail('Exception attendue');
         } catch (HttpException $e) {
             self::assertSame($code, $e->getCode());

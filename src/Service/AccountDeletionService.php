@@ -51,6 +51,15 @@ class AccountDeletionService
                     LockMode::PESSIMISTIC_WRITE
                 );
 
+                $organization = $user->getOrganization();
+
+                if ($organization !== null) {
+                    $this->entityManager->lock(
+                        $organization,
+                        LockMode::PESSIMISTIC_WRITE
+                    );
+                }
+
                 if (!$this->authorizationChecker->isGranted(
                     UserVoter::DELETE,
                     $user
@@ -58,13 +67,6 @@ class AccountDeletionService
                     throw new HttpException(
                         'Suppression non autorisée.',
                         Response::HTTP_FORBIDDEN
-                    );
-                }
-
-                if (in_array(User::ROLE_ADMIN, $user->getRoles(), true)) {
-                    throw new HttpException(
-                        'La suppression d’un administrateur nécessite un traitement spécifique.',
-                        Response::HTTP_CONFLICT
                     );
                 }
 
@@ -95,6 +97,7 @@ class AccountDeletionService
                     ]
                 )->setActionStatus(NotificationActionStatus::COMPLETED);
 
+                $this->notifyEmptyOrganization($user, $currentUser);
                 $this->entityManager->remove($user);
             }
         );
@@ -158,7 +161,9 @@ class AccountDeletionService
 
                 $resource->setUser($newOwner);
 
-                if ($resource->getVisibility() === Visibility::PRIVATE) {
+                if ($newOwner->getOrganization() === null) {
+                    $resource->setVisibility(Visibility::PRIVATE);
+                } elseif ($resource->getVisibility() === Visibility::PRIVATE) {
                     $resource->setVisibility(Visibility::ORGANIZATION);
                 }
             }
@@ -170,33 +175,53 @@ class AccountDeletionService
         User $currentUser
     ): User {
         $organization = $user->getOrganization();
-
         if ($organization === null) {
             throw new HttpException(
                 'Organisation introuvable.',
                 Response::HTTP_CONFLICT
             );
         }
-
         $newOwner = $currentUser;
-
-        if (
-            $currentUser->getOrganization()?->getId()
-            !== $organization->getId()
-        ) {
+        if ($currentUser->getOrganization()?->getId() !== $organization->getId()) {
             $newOwner = $this->userRepository->findActiveByRole(
                 User::ROLE_ADMIN,
-                $organization
+                $organization,
+                $user->getId()
             );
-        }
 
+            if ($newOwner === null && $this->authorizationChecker->isGranted(User::ROLE_SUPER_ADMIN)) {
+                $newOwner = $currentUser;
+            }
+        }
         if ($newOwner === null) {
             throw new HttpException(
-                'Aucun administrateur actif ne peut récupérer les ressources.',
+                'Aucun responsable disponible pour récupérer les ressources.',
                 Response::HTTP_CONFLICT
             );
         }
-
         return $newOwner;
+    }
+
+    private function notifyEmptyOrganization(
+        User $user,
+        User $currentUser
+    ): void {
+        $organization = $user->getOrganization();
+
+        if (
+            $organization !== null
+            && $this->userRepository->count([
+                'organization' => $organization
+            ]) === 1
+        ) {
+            $this->notificationService->create(
+                $currentUser->getEmail(),
+                NotificationType::ORGANIZATION_EMPTY,
+                [
+                    'organizationId' => $organization->getId(),
+                    'organizationName' => $organization->getName(),
+                ]
+            )->setActionStatus(NotificationActionStatus::COMPLETED);
+        }
     }
 }

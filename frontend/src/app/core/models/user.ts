@@ -18,7 +18,5 @@ export interface User {
 
 export interface AccountDeletionRequest {
   confirmed: boolean;
-  deleteOrganization: boolean;
-  deleteOrganizationUsers: boolean;
 }
 

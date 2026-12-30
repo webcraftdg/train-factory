@@ -8,6 +8,7 @@ use App\Service\ParamsQueryResolver;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<Exercise>
@@ -30,7 +31,7 @@ class ExerciseRepository extends OrganizationResourceRepository
      *
      * @return \Doctrine\ORM\QueryBuilder
      */
-    public function createQueryFindWithConditions(User $user, array $params = [], array $orderBy = ['e.name' => 'ASC']) : QueryBuilder
+    public function createQueryFindWithConditions(User $user, array $params = [], array $orderBy = ['e.name' => SortDirection::Ascending]) : QueryBuilder
     {
         $querybuilder = $this->prepareQueryBuilder();
         $querybuilder = $this->paramsQueryResolver->resolve($querybuilder, 'e', $params);

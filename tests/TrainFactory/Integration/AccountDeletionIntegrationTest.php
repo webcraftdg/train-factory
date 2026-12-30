@@ -10,6 +10,7 @@ use App\Service\{AccountDeletionRequestService, NotificationProcessor, Notificat
 use App\Tests\TrainFactory\Support\{DatabaseTestCase, Fixtures};
 use DateTime;
 use Psr\Log\NullLogger;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 
@@ -52,7 +53,7 @@ final class AccountDeletionIntegrationTest extends DatabaseTestCase
             }
         });
         $processor = new NotificationProcessor($this->em(), self::getContainer()->get(NotificationRepository::class),
-            $mailer, new NullLogger(), 'noreply@example.test', 'TrainFactory', 5, 15, 30, 'https://example.test', 7);
+            $mailer, new NullLogger(), 'noreply@example.test', 'TrainFactory', 5, 15, 30, 'https://example.test', 7, $service);
         self::assertTrue($processor->process($n));
         self::assertNotNull($rawToken);
         $n = $this->reload(Notification::class, $id);
@@ -101,5 +102,74 @@ final class AccountDeletionIntegrationTest extends DatabaseTestCase
         self::assertSame(0, (int) $connection->fetchOne(
             "SELECT COUNT(*) FROM notification WHERE JSON_UNQUOTE(JSON_EXTRACT(payload, '$.userId')) = ?", [(string) $id]
         ));
+    }
+
+    public static function recipientReplacementCases(): iterable
+    {
+        yield 'another administrator takes over' => [true];
+        yield 'no administrator, fallback to super administrator' => [false];
+    }
+
+    #[DataProvider('recipientReplacementCases')]
+    public function testQueuedRequestIsReroutedWhenOriginalAdminBecomesInactive(
+        bool $hasSuccessor
+    ): void {
+        $org = $this->organization();
+        $oldAdmin = $this->user(User::ROLE_ADMIN, $org);
+        $requester = $this->user(User::ROLE_CREATOR, $org);
+
+        $service = self::getContainer()->get(AccountDeletionRequestService::class);
+        $notification = $service->create($requester);
+        $id = $notification->getId();
+
+        self::assertSame($oldAdmin->getEmail(), $notification->getEmail());
+
+        $oldAdmin->setActive(false);
+        $this->em()->flush();
+
+        if ($hasSuccessor) {
+            $replacement = $this->user(User::ROLE_ADMIN, $org);
+        } else {
+            $this->user(User::ROLE_SUPER_ADMIN, null);
+            // Si la base de test contient déjà un super-administrateur actif,
+            // le repository sélectionne le premier selon son ordre habituel.
+            $replacement = self::getContainer()->get(\App\Repository\UserRepository::class)
+                ->findActiveByRole(User::ROLE_SUPER_ADMIN);
+        }
+
+        self::assertNotNull($replacement);
+        $newEmail = $replacement->getEmail();
+        self::assertNotSame($oldAdmin->getEmail(), $newEmail);
+
+        $recipients = [];
+        $mailer = $this->createMock(MailerInterface::class);
+        $mailer->expects(self::exactly(2))
+            ->method('send')
+            ->willReturnCallback(static function (TemplatedEmail $email) use (&$recipients): void {
+                $recipients[] = $email->getTo()[0]->getAddress();
+            });
+
+        $processor = new NotificationProcessor(
+            $this->em(),
+            self::getContainer()->get(NotificationRepository::class),
+            $mailer,
+            new NullLogger(),
+            'noreply@example.test',
+            'TrainFactory',
+            5,
+            15,
+            30,
+            'https://example.test',
+            7,
+            $service
+        );
+
+        self::assertTrue($processor->process($notification));
+        self::assertSame([$newEmail, $requester->getEmail()], $recipients);
+
+        $fresh = $this->reload(Notification::class, $id);
+        self::assertSame($newEmail, $fresh->getEmail());
+        self::assertSame(NotificationStatus::COMPLETED, $fresh->getStatus());
+        self::assertSame(NotificationActionStatus::PENDING, $fresh->getActionStatus());
     }
 }

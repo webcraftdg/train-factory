@@ -3,7 +3,7 @@ class="block p-4 transition-colors
             hover:bg-slate-50
             md:table-row md:p-0">
 
-    <td class="block font-semibold text-slate-900
+    <td class="block break-all font-semibold text-slate-900
                 md:table-cell md:px-5 md:py-4">
         {{ user.email }}
     </td>
@@ -16,9 +16,15 @@ class="block p-4 transition-colors
         {{ user.firstname }}
     </td>
     <td class="flex items-center justify-between gap-3 py-2
+               text-slate-700
+               md:table-cell md:px-5 md:py-4">
+        <span class="text-sm text-slate-500 md:hidden">Rôle</span>
+        <span>{{ user.roleLabel }}</span>
+    </td>
+    <td class="flex items-center justify-between gap-3 py-2
                md:table-cell md:px-5 md:py-4
                font-semibold text-slate-900">
-        <span class="text-sm text-slate-500 md:hidden">Active</span>
+        <span class="text-sm text-slate-500 md:hidden">Statut</span>
         <span class="inline-flex rounded-full px-3 py-1
                     text-xs font-semibold
             {{ user.state.badgeClass }}"> {{ user.state.label }}</span>

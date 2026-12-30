@@ -308,11 +308,7 @@ final class UserController extends AbstractController
         $form->submit($jsonContent);
         if ($form->isSubmitted() && $form->isValid()) {
            try {
-                $notification = $this->accountDeletionRequestService->create(
-                    user: $user,
-                    deleteOrganization: $form->get('deleteOrganization')->getData() === true,
-                    deleteOrganizationUsers: $form->get('deleteOrganizationUsers')->getData() === true
-                );
+                $notification = $this->accountDeletionRequestService->create(user: $user);
 
                 $response = $this->json(
                     $notification,

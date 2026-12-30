@@ -6,7 +6,6 @@ import {
 } from '@angular/forms';
 
 import { User, AccountDeletionRequest } from '../../../../core/models/user';
-import { Role } from '../../../../core/auth/permissions';
 import { UserService } from '../../../../core/services/user';
 import { Auth } from '../../../../core/auth/auth';
 import { Router } from '@angular/router';
@@ -36,9 +35,7 @@ export class AccountDeletion {
   readonly deletionSuccess = signal(false);
 
   readonly deletionForm = this.fb.nonNullable.group({
-    confirmed: [false, Validators.requiredTrue],
-    deleteOrganization: [false],
-    deleteOrganizationUsers: [false]
+    confirmed: [false, Validators.requiredTrue]
   });
 
   onSubmit(): void {
@@ -50,12 +47,6 @@ export class AccountDeletion {
 
     const data: AccountDeletionRequest =
       this.deletionForm.getRawValue();
-
-    data.deleteOrganization =
-      this.canDeleteOrganization() && data.deleteOrganization;
-
-    data.deleteOrganizationUsers =
-      data.deleteOrganization && data.deleteOrganizationUsers;
 
     this.userService.requestDeletion(this.user().id, data)
       .pipe(
@@ -82,19 +73,6 @@ export class AccountDeletion {
       });
   }
 
-  canDeleteOrganization(): boolean {
-    const user = this.user();
-
-    return user.roles.includes(Role.ADMIN)
-      && !user.roles.includes(Role.SUPER_ADMIN)
-      && user.organization !== null;
-  }
-
-  onDeleteOrganizationChange(): void {
-    if (!this.deletionForm.controls.deleteOrganization.value) {
-      this.deletionForm.controls.deleteOrganizationUsers.setValue(false);
-    }
-  }
 
   closeDeletionModal(): void {
     if (!this.deletionSaving()) {

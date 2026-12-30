@@ -22,6 +22,13 @@ final class AccountDeletionCompletionApiTest extends DatabaseTestCase
         yield 'club admin, email error' => [false, NotificationStatus::ERROR];
     }
 
+    public static function administratorDeletionCases(): iterable
+    {
+        yield 'admin avec successeur' => [User::ROLE_ADMIN, true];
+        yield 'dernier admin' => [User::ROLE_ADMIN, false];
+        yield 'créateur sans admin' => [User::ROLE_CREATOR, false];
+    }
+
     #[DataProvider('completionCases')]
     public function testEligibleDeletionPreservesResourcesAndCompletesRequest(
         bool $bySuperAdmin,
@@ -325,5 +332,114 @@ final class AccountDeletionCompletionApiTest extends DatabaseTestCase
         $this->persist($token);
 
         return $rawToken;
+    }
+
+    #[DataProvider('administratorDeletionCases')]
+    public function testSuperAdminDeletesAccountAndPreservesOrganization(
+        string $role,
+        bool $hasSuccessor
+    ): void {
+        $organization = $this->organization();
+        $organizationId = $organization->getId();
+
+        $superAdmin = $this->user(User::ROLE_SUPER_ADMIN, null);
+        $user = $this->user($role, $organization);
+        $coach = $this->user(User::ROLE_COACH, $organization);
+
+        $successor = $hasSuccessor
+            ? $this->user(User::ROLE_ADMIN, $organization)
+            : $superAdmin;
+
+        $userId = $user->getId();
+        $coachId = $coach->getId();
+        $successorId = $successor->getId();
+
+        $exercise = Fixtures::exercise('Exercice test', $user)
+            ->setVisibility(Visibility::PRIVATE);
+
+        $session = Fixtures::session($user, Visibility::ORGANIZATION);
+
+        $this->persist($exercise, $session);
+
+        $exerciseId = $exercise->getId();
+        $sessionId = $session->getId();
+
+        $this->api(
+            'POST',
+            '/api/users/'.$userId.'/request-deletion',
+            $this->token($user),
+            ['confirmed' => true]
+        );
+
+        self::assertResponseStatusCodeSame(201);
+
+        $notification = $this->reload(
+            Notification::class,
+            $this->json()['id']
+        );
+
+        $payload = $notification->getPayload();
+        $payload['dateEligible'] = (new DateTimeImmutable('-1 day'))
+            ->format(DateTimeInterface::ATOM);
+
+        $notification->setPayload($payload);
+        $this->em()->flush();
+
+        $this->api(
+            'DELETE',
+            '/api/users/'.$userId,
+            $this->token($superAdmin)
+        );
+
+        self::assertResponseStatusCodeSame(204);
+        self::assertNull($this->reload(User::class, $userId));
+
+        $expectedVisibility = $hasSuccessor
+            ? Visibility::ORGANIZATION
+            : Visibility::PRIVATE;
+
+        foreach ([
+            [Exercise::class, $exerciseId],
+            [Session::class, $sessionId],
+        ] as [$class, $id]) {
+            $resource = $this->em()->find($class, $id);
+
+            self::assertNotNull($resource);
+            self::assertSame($successorId, $resource->getUser()->getId());
+            self::assertSame($expectedVisibility, $resource->getVisibility());
+        }
+
+        $coach = $this->em()->find(User::class, $coachId);
+
+        self::assertNotNull($coach);
+        self::assertTrue($coach->isActive());
+        self::assertSame(
+            $organizationId,
+            $coach->getOrganization()->getId()
+        );
+    }
+
+    public function testAdminCannotDeleteAnotherAdmin(): void
+    {
+        $organization = $this->organization();
+
+        $admin = $this->user(User::ROLE_ADMIN, $organization);
+
+        $target = $this->user(
+            User::ROLE_ADMIN,
+            $organization,
+            false
+        );
+
+        $id = $target->getId();
+
+        $this->api(
+            'DELETE',
+            '/api/users/'.$id,
+            $this->token($admin)
+        );
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertNotNull($this->reload(User::class, $id));
     }
 }

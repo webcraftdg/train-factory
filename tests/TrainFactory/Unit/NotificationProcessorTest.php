@@ -3,10 +3,10 @@ declare(strict_types=1);
 
 namespace App\Tests\TrainFactory\Unit;
 
-use App\Entity\Notification;
+use App\Entity\{Notification, User};
 use App\Enum\{NotificationActionStatus, NotificationStatus, NotificationType};
 use App\Repository\NotificationRepository;
-use App\Service\NotificationProcessor;
+use App\Service\{AccountDeletionRequestService, NotificationProcessor};
 use App\Tests\TrainFactory\Support\Fixtures;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -21,10 +21,28 @@ final class NotificationProcessorTest extends TestCase
     private function createProcessor(
         ?MailerInterface $mailer = null,
         ?NotificationRepository $repo = null,
-        ?LoggerInterface $logger = null
+        ?LoggerInterface $logger = null,
+        ?AccountDeletionRequestService $requestService = null,
+        ?EntityManagerInterface $em = null
     ): NotificationProcessor {
+        if ($em === null) {
+            $emStub = $this->createStub(EntityManagerInterface::class);
+            $emStub->method('find')->willReturn(
+                Fixtures::user(User::ROLE_CREATOR, id: 42, active: false)
+            );
+            $em = $emStub;
+        }
+
+        if ($requestService === null) {
+            $requestServiceStub = $this->createStub(AccountDeletionRequestService::class);
+            $requestServiceStub->method('resolveRecipient')->willReturn(
+                Fixtures::user(User::ROLE_ADMIN)->setEmail('admin@example.test')
+            );
+            $requestService = $requestServiceStub;
+        }
+
         return new NotificationProcessor(
-            $this->createStub(EntityManagerInterface::class),
+            $em,
             $repo ?? $this->createStub(NotificationRepository::class),
             $mailer ?? $this->createStub(MailerInterface::class),
             $logger ?? $this->createStub(LoggerInterface::class),
@@ -34,7 +52,8 @@ final class NotificationProcessorTest extends TestCase
             15,
             30,
             'https://example.test/',
-            7
+            7,
+            $requestService
         );
     }
 
@@ -110,19 +129,43 @@ final class NotificationProcessorTest extends TestCase
     {
         yield [NotificationType::ACCOUNT_DELETION_REQUEST_ACKNOWLEDGED, 'deletion_request_acknowledged'];
         yield [NotificationType::ACCOUNT_DELETED, 'deleted'];
+        yield [NotificationType::ORGANIZATION_EMPTY, 'organization_empty'];
         yield [NotificationType::ACCOUNT_DELETION_CANCELLED, 'deletion_cancelled'];
         yield [NotificationType::ACCOUNT_DELETION_CANCELLATION_ACKNOWLEDGED, 'deletion_cancellation_acknowledged'];
     }
 
     #[DataProvider('otherTypes')]
-    public function testOtherNotificationTemplates(NotificationType $type, string $template): void
-    {
+    public function testOtherNotificationTemplates(
+        NotificationType $type,
+        string $template
+    ): void {
         $mailer = $this->createMock(MailerInterface::class);
-        $notification = (new Notification())->setEmail('user@example.test')->setType($type)->setPayload(['firstname' => 'Jean']);
-        $mailer->expects(self::once())->method('send')->with(self::callback(static fn(TemplatedEmail $email) =>
-            $email->getHtmlTemplate() === 'emails/account/'.$template.'.html.twig'
-            && $email->getContext() === ['firstname' => 'Jean']));
+        $dateCreate = new DateTimeImmutable('2026-12-30T13:00:00+01:00');
+
+        $notification = (new Notification())
+            ->setEmail('user@example.test')
+            ->setType($type)
+            ->setPayload(['firstname' => 'Jean'])
+            ->setDateCreate($dateCreate);
+
+        $expectedContext = ['firstname' => 'Jean'];
+
+        if ($type === NotificationType::ACCOUNT_DELETED) {
+            $expectedContext['dateDeleted'] = $dateCreate
+                ->format(\DateTimeInterface::ATOM);
+        }
+
+        $mailer->expects(self::once())
+            ->method('send')
+            ->with(self::callback(
+                static fn(TemplatedEmail $email) =>
+                    $email->getHtmlTemplate() ===
+                        'emails/account/'.$template.'.html.twig'
+                    && $email->getContext() === $expectedContext
+            ));
+
         $processor = $this->createProcessor(mailer: $mailer);
+
         self::assertTrue($processor->process($notification));
     }
 
@@ -177,5 +220,59 @@ final class NotificationProcessorTest extends TestCase
         } catch (\LogicException) {
             // Le refus explicite du traitement est également acceptable.
         }
+    }
+
+    public function testPendingRecipientIsResolvedAgainBeforeFirstEmail(): void
+    {
+        $notification = Fixtures::notification();
+        $newEmail = 'new-admin@example.test';
+
+        $requests = $this->createMock(AccountDeletionRequestService::class);
+        $requests->expects(self::once())
+            ->method('resolveRecipient')
+            ->willReturn(Fixtures::user(User::ROLE_ADMIN)->setEmail($newEmail));
+
+        $recipients = [];
+        $mailer = $this->createMock(MailerInterface::class);
+        $mailer->expects(self::exactly(2))
+            ->method('send')
+            ->willReturnCallback(static function (TemplatedEmail $email) use (&$recipients): void {
+                $recipients[] = $email->getTo()[0]->getAddress();
+            });
+
+        $processor = $this->createProcessor(
+            mailer: $mailer,
+            requestService: $requests
+        );
+
+        self::assertTrue($processor->process($notification));
+        self::assertSame([$newEmail, 'requester@example.test'], $recipients);
+        self::assertSame($newEmail, $notification->getEmail());
+        self::assertSame(NotificationStatus::COMPLETED, $notification->getStatus());
+    }
+
+    public function testMissingRequesterDoesNotSendDeletionRequestEmails(): void
+    {
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('find')->willReturn(null);
+
+        $requests = $this->createMock(AccountDeletionRequestService::class);
+        $requests->expects(self::never())->method('resolveRecipient');
+
+        $mailer = $this->createMock(MailerInterface::class);
+        $mailer->expects(self::never())->method('send');
+
+        $notification = Fixtures::notification();
+
+        $processor = $this->createProcessor(
+            mailer: $mailer,
+            requestService: $requests,
+            em: $em
+        );
+
+        self::assertFalse($processor->process($notification));
+        self::assertSame(NotificationStatus::ERROR, $notification->getStatus());
+        self::assertNull($notification->getPayload()['dateRecipientSent']);
+        self::assertNull($notification->getPayload()['dateAcknowledgementSent']);
     }
 }
