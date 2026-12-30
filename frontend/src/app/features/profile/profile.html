@@ -315,9 +315,54 @@
         </div>
 
       </section>
+      <!-- DELETATION -->
+      @if (!profile.roles.includes(Role.SUPER_ADMIN)) {
+        <section class="min-w-0 rounded-xl border border-red-200
+                        bg-white shadow-sm lg:col-span-3">
 
+          <div class="border-b border-red-100 px-6 py-5">
+            <h2 class="font-semibold text-red-700">
+              Suppression du compte
+            </h2>
+
+            <p class="mt-1 text-sm text-slate-500">
+              Demander la suppression définitive de votre compte.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-4 p-6
+                      sm:flex-row sm:items-center sm:justify-between">
+
+            <p class="text-sm text-slate-600">
+              Votre compte sera désactivé dès la confirmation
+              de votre demande.
+            </p>
+
+            <button
+              type="button"
+              (click)="openDeletionModal()"
+              class="w-full shrink-0 cursor-pointer rounded-lg
+                    border border-red-600 px-4 py-3 text-sm
+                    font-medium text-red-700 transition-colors
+                    hover:bg-red-50 sm:w-auto">
+
+              Supprimer mon compte
+
+            </button>
+
+          </div>
+
+        </section>
+      }
     </div>
-
   }
-
 </div>
+
+@if (deletionModalOpen()) {
+  @if (user(); as profile) {
+    <app-account-deletion
+      [user]="profile"
+      (closed)="closeDeletionModal()"
+    />
+  }
+}

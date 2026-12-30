@@ -98,12 +98,32 @@ final class UserController extends AbstractController
         title:'Editer un utilisateur',
         section:'Utilisateurs'
     )]
-    public function edit(Request $request, User $entity, EntityManagerInterface $entityManager): Response
+    public function edit(
+        Request $request,
+        User $entity,
+        EntityManagerInterface $entityManager,
+        UserPasswordHasherInterface $userPasswordHasher): Response
     {
-        $form = $this->createForm(RegistrationFormType::class, $entity);
+        $form = $this->createForm(
+            RegistrationFormType::class,
+            $entity,
+            ['is_edit' => true]
+        );
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $plainPassword = $entity->getPlainPassword();
+
+            if ($plainPassword !== null) {
+                $entity->setPassword(
+                    $userPasswordHasher->hashPassword(
+                        $entity,
+                        $plainPassword
+                    )
+                );
+
+                $entity->setPlainPassword(null);
+            }
             $entityManager->flush();
 
             return $this->redirectToRoute('bo_user_index', [], Response::HTTP_SEE_OTHER);

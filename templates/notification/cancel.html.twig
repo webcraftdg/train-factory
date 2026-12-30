@@ -5,22 +5,28 @@
 {% endblock %}
 
 {% block body %}
-<h1>Annulation de votre demande de suppression</h1>
+<section class="mx-auto w-full max-w-7xl space-y-6">
+    <h1>Annulation de votre demande de suppression</h1>
 
-<p>
-    Souhaitez-vous annuler votre demande
-    de suppression de compte TrainFactory ?
-</p>
+    <p>
+        Souhaitez-vous annuler votre demande
+        de suppression de compte TrainFactory ?
+    </p>
 
-<form method="post"
-      action="{{ path('notification_cancel', {token: token}) }}">
+    <form method="post"
+        action="{{ path('notification_cancel', {token: token}) }}">
 
-    <input type="hidden"
-           name="_token"
-           value="{{ csrf_token('notification-cancel-' ~ token) }}">
+        <input type="hidden"
+            name="_token"
+            value="{{ csrf_token('notification-cancel-' ~ token) }}">
 
-    <button type="submit">
-        Confirmer l'annulation
-    </button>
-</form>
+        <button
+            type="submit"
+            data-turbo-prefetch="false"
+            class="inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+            Confirmer l'annulation
+        </button>
+    </form>
+</section>
+
 {% endblock %}

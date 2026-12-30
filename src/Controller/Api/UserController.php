@@ -25,6 +25,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use App\Service\AccountDeletionRequestService;
 use App\Exception\HttpException;
+use App\Repository\NotificationRepository;
+use App\Service\AccountDeletionService;
 
 #[Route('/api/users', name: 'api_users_')]
 final class UserController extends AbstractController
@@ -52,14 +54,19 @@ final class UserController extends AbstractController
             new OA\Response(
                 response:200,
                 description: 'Liste des utilisateurs',
-                content: new Model(type:User::class, groups:['user:detail'])
+                content: new Model(type:User::class, groups:['user:list'])
             )
         ]
     )]
-    public function list(): JsonResponse
+    public function list(#[CurrentUser] User $currentUser, NotificationRepository $notificationRepository): JsonResponse
     {
         $users = $this->userRepository->createQueryFindWithConditions()->getQuery()->getResult();
-        return $this->json($users, JsonResponse::HTTP_OK, context:['groups' => ['user:detail']]);
+        return $this->json($users, JsonResponse::HTTP_OK, context: [
+            'groups' => ['user:list'],
+            'accountDeletionRequests' =>
+                $notificationRepository
+                    ->findPendingAccountDeletionRequests($currentUser)
+        ]);
     }
 
     #[Route('/me', methods: ['GET'])]
@@ -241,11 +248,26 @@ final class UserController extends AbstractController
             )
         ]
     )]
-    public function delete(User $user): JsonResponse
-    {
-        $this->entityManager->remove($user);
-        $this->entityManager->flush();
-        return $this->json(null, JsonResponse::HTTP_NO_CONTENT);
+    public function delete(
+        User $user,
+        #[CurrentUser] User $currentUser,
+        AccountDeletionService $accountDeletionService
+    ): JsonResponse {
+        try {
+            $accountDeletionService->delete($user, $currentUser);
+
+            $response = $this->json(
+                null,
+                JsonResponse::HTTP_NO_CONTENT
+            );
+        } catch (HttpException $exception) {
+            $response = $this->json(
+                ['message' => $exception->getMessage()],
+                $exception->getCode()
+            );
+        }
+
+        return $response;
     }
 
     #[Route('/{id}/request-deletion', name: 'request-deletion', methods:['POST'])]
@@ -286,11 +308,7 @@ final class UserController extends AbstractController
         $form->submit($jsonContent);
         if ($form->isSubmitted() && $form->isValid()) {
            try {
-                $notification = $this->accountDeletionRequestService->create(
-                    user: $user,
-                    deleteOrganization: $form->get('deleteOrganization')->getData() === true,
-                    deleteOrganizationUsers: $form->get('deleteOrganizationUsers')->getData() === true
-                );
+                $notification = $this->accountDeletionRequestService->create(user: $user);
 
                 $response = $this->json(
                     $notification,

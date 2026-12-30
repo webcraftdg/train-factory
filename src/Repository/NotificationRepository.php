@@ -10,13 +10,20 @@ use App\Enum\NotificationStatus;
 use App\Enum\NotificationType;
 use DateTimeImmutable;
 use Doctrine\ORM\QueryBuilder;
+use App\Entity\User;
+use Doctrine\DBAL\Query\QueryBuilder as DbalQueryBuilder;
+use SortDirection;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
  * @extends ServiceEntityRepository<Notification>
  */
 class NotificationRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly AuthorizationCheckerInterface $authorizationChecker
+    )
     {
         parent::__construct($registry, Notification::class);
     }
@@ -29,10 +36,24 @@ class NotificationRepository extends ServiceEntityRepository
         $queryBuilder = $this->prepareQueryBuilder(
             status: NotificationStatus::PENDING,
             limit: $limit);
-        return $queryBuilder->orderBy('n.dateCreate', 'ASC')
-            ->addOrderBy('n.id', 'ASC')
+        return $queryBuilder->orderBy('n.dateCreate', SortDirection::Ascending)
+            ->addOrderBy('n.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
+    }
+
+    public function findPendingAccountDeletionRequests(User $user): array
+    {
+        $qb = $this->preparePendingAccountDeletionQueryBuilder($user);
+
+        return $qb === null ? [] : $qb
+            ->select(
+                'u.id AS userId',
+                'n.id AS notificationId',
+                "JSON_UNQUOTE(JSON_EXTRACT(n.payload, '$.dateEligible')) AS dateEligible"
+            )
+            ->executeQuery()
+            ->fetchAllAssociativeIndexed();
     }
 
     /**
@@ -50,7 +71,7 @@ class NotificationRepository extends ServiceEntityRepository
             ->andWhere('n.dateUpdate <= :dateLimit')
             ->setParameter('maxAttempts', $maxAttempts)
             ->setParameter('dateLimit', $dateLimit)
-            ->orderBy('n.dateUpdate', 'ASC')
+            ->orderBy('n.dateUpdate', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -67,7 +88,7 @@ class NotificationRepository extends ServiceEntityRepository
             limit: $limit);
         return $queryBuilder->andWhere('n.dateUpdate <= :dateLimit')
             ->setParameter('dateLimit', $dateLimit)
-            ->orderBy('n.dateUpdate', 'ASC')
+            ->orderBy('n.dateUpdate', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -88,8 +109,8 @@ class NotificationRepository extends ServiceEntityRepository
             limit:$limit);
 
         return $qb
-            ->orderBy('n.dateCreate', 'DESC')
-            ->addOrderBy('n.id', 'DESC')
+            ->orderBy('n.dateCreate', SortDirection::Descending)
+            ->addOrderBy('n.id', SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }
@@ -142,25 +163,14 @@ class NotificationRepository extends ServiceEntityRepository
 
     public function hasPendingAccountDeletionRequest(int $userId): bool
     {
-        $sql = "
-            SELECT COUNT(n.id)
-            FROM notification n
-            WHERE n.type = :type
-            AND n.action_status IN (:pending, :processing, :error)
-            AND JSON_UNQUOTE(JSON_EXTRACT(n.payload, '$.userId')) = :userId
-        ";
+        return $this->findPendingAccountDeletionRequestId($userId) !== null;
+    }
 
-        $count = $this->getEntityManager()
-            ->getConnection()
-            ->fetchOne($sql, [
-                'type' => NotificationType::ACCOUNT_DELETION_REQUEST->value,
-                'pending' => NotificationActionStatus::PENDING->value,
-                'processing' => NotificationActionStatus::PROCESSING->value,
-                'error' => NotificationActionStatus::ERROR->value,
-                'userId' => (string) $userId,
-            ]);
+    public function findPendingAccountDeletionRequest(int $userId): ?Notification
+    {
+        $id = $this->findPendingAccountDeletionRequestId($userId);
 
-        return (int) $count > 0;
+        return $id !== null ? $this->find($id) : null;
     }
 
     public function findAccountDeletionRequestByTokenHash(
@@ -186,6 +196,16 @@ class NotificationRepository extends ServiceEntityRepository
         return $id !== false ? $this->find((int) $id) : null;
     }
 
+   public function countPendingAccountDeletionRequests(User $user): int
+    {
+        $qb = $this->preparePendingAccountDeletionQueryBuilder($user);
+
+        return $qb === null ? 0 : (int) $qb
+            ->select('COUNT(n.id)')
+            ->executeQuery()
+            ->fetchOne();
+    }
+
 
     protected function prepareQueryBuilder(
         ?NotificationStatus $status = null,
@@ -205,6 +225,77 @@ class NotificationRepository extends ServiceEntityRepository
             $queryBuilder->andWhere('n.type = :type')->setParameter('type', $type->value);
         }
         return $queryBuilder->setMaxResults($limit);
+    }
+
+
+    private function findPendingAccountDeletionRequestId(int $userId): ?int
+    {
+        $id = $this->getEntityManager()
+            ->getConnection()
+            ->fetchOne(
+                "SELECT n.id
+                FROM notification n
+                WHERE n.type = :type
+                AND n.action_status IN (:pending, :processing, :error)
+                AND JSON_UNQUOTE(
+                    JSON_EXTRACT(n.payload, '$.userId')
+                ) = :userId
+                ORDER BY n.id DESC
+                LIMIT 1",
+                [
+                    'type' => NotificationType::ACCOUNT_DELETION_REQUEST->value,
+                    'pending' => NotificationActionStatus::PENDING->value,
+                    'processing' => NotificationActionStatus::PROCESSING->value,
+                    'error' => NotificationActionStatus::ERROR->value,
+                    'userId' => (string) $userId,
+                ]
+            );
+
+        return $id !== false ? (int) $id : null;
+    }
+
+    private function preparePendingAccountDeletionQueryBuilder(
+        User $user
+    ): ?DbalQueryBuilder
+    {
+        $isAdmin = $this->authorizationChecker
+            ->isGranted(User::ROLE_ADMIN);
+
+        $organizationId = $user->getOrganization()?->getId();
+
+        $qb = null;
+
+        if ($isAdmin) {
+            $qb = $this->getEntityManager()
+                ->getConnection()
+                ->createQueryBuilder()
+                ->from('notification', 'n')
+                ->where('n.type = :type')
+                ->andWhere('n.action_status = :actionStatus')
+                ->innerJoin(
+                    'n',
+                    '`user`',
+                    'u',
+                    "u.id = JSON_UNQUOTE(JSON_EXTRACT(n.payload, '$.userId'))"
+                )
+                ->andWhere('JSON_CONTAINS(u.roles, :superAdminRole) = 0')
+                ->setParameter('type', NotificationType::ACCOUNT_DELETION_REQUEST->value)
+                ->setParameter('actionStatus', NotificationActionStatus::PENDING->value)
+                ->setParameter('superAdminRole', json_encode(User::ROLE_SUPER_ADMIN));
+
+            if ($organizationId !== null) {
+                $qb->andWhere('u.organization_id = :organizationId')
+                    ->andWhere(
+                        "JSON_UNQUOTE(JSON_EXTRACT(n.payload, '$.organizationId'))
+                            = CAST(u.organization_id AS CHAR)"
+                    )
+                    ->andWhere('JSON_CONTAINS(u.roles, :adminRole) = 0')
+                    ->setParameter('organizationId', $organizationId)
+                    ->setParameter('adminRole', json_encode(User::ROLE_ADMIN));
+            }
+        }
+
+        return $qb;
     }
 
 }

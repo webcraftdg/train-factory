@@ -8,6 +8,7 @@ use App\Service\ParamsQueryResolver;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
@@ -33,7 +34,7 @@ class OrganizationRepository extends ServiceEntityRepository
       *
       * @return \Doctrine\ORM\QueryBuilder
       */
-    public function createQueryFindWithConditions(User $user, array $params = [], array $orderBy = ['o.name' => 'ASC']) : QueryBuilder
+    public function createQueryFindWithConditions(User $user, array $params = [], array $orderBy = ['o.name' => SortDirection::Ascending]) : QueryBuilder
     {
         /** @var User $user */
         $displayAll = $user instanceof User && in_array(User::ROLE_SUPER_ADMIN, $user->getRoles()) === true;

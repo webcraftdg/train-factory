@@ -7,6 +7,7 @@ use App\Entity\User;
 use App\Service\ParamsQueryResolver;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<SessionPlanning>
@@ -30,7 +31,7 @@ class SessionPlanningRepository extends OrganizationResourceRepository
      *
      * @return \Doctrine\ORM\QueryBuilder
      */
-    public function createQueryFindWithConditions(User $user, array $params = [], array $orderBy = ['sp.date' => 'ASC']) : QueryBuilder
+    public function createQueryFindWithConditions(User $user, array $params = [], array $orderBy = ['sp.date' => SortDirection::Ascending]) : QueryBuilder
     {
         $querybuilder = $this->prepareQueryBuilder();
         $querybuilder = $this->paramsQueryResolver->resolve($querybuilder, 'sp', $params);

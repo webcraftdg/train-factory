@@ -14,7 +14,6 @@ final class PayloadTest extends TestCase
     {
         $payload = Fixtures::payload(null, str_repeat('a', 64))
             ->setOrganizationId(5)->setOrganizationName('Club')
-            ->setDeleteOrganization(true)->setDeleteOrganizationUsers(true)
             ->setDateRecipientSent(new DateTimeImmutable('2026-01-10T11:00:00+00:00'))
             ->setDateAcknowledgementSent(new DateTimeImmutable('2026-01-10T11:01:00+00:00'));
         $array = $payload->toArray();
@@ -32,7 +31,18 @@ final class PayloadTest extends TestCase
         }
         $payload = AccountDeletionRequestPayload::fromArray($array);
         self::assertSame(Fixtures::payload()->toArray(), $payload->toArray());
-        self::assertFalse($payload->isDeleteOrganization());
-        self::assertFalse($payload->isDeleteOrganizationUsers());
+    }
+    public function testLegacyOrganizationOptionsAreIgnored(): void
+    {
+        $expected = Fixtures::payload()->toArray();
+        $legacy = $expected;
+        $legacy['deleteOrganization'] = true;
+        $legacy['deleteOrganizationUsers'] = true;
+
+        // Les anciennes notifications restent lisibles, sans effet métier.
+        self::assertSame(
+            $expected,
+            AccountDeletionRequestPayload::fromArray($legacy)->toArray()
+        );
     }
 }

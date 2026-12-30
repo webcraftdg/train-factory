@@ -15,4 +15,5 @@ export const Api = {
   REGISTER : environment.apiBaseUrl + '/register',
   ORGANIZATIONS : environment.apiBaseUrl + '/organizations',
   SESSION_PLANNINGS: environment.apiBaseUrl + '/session/plannings',
+  NOTIFICATIONS: environment.apiBaseUrl + '/notifications',
 } as const;

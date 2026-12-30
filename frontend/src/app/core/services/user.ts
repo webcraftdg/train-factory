@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
-import {User} from '../models/user';
+import {User, AccountDeletionRequest} from '../models/user';
 import { Registration } from '../models/registration';
 import { Observable } from 'rxjs';
 import { Api } from '../api/api';
@@ -34,6 +34,17 @@ export class UserService {
 
   getAll(): Observable<User[]> {
     return this.http.get<User[]>(Api.USERS);
+  }
+
+  requestDeletion( id: number, data: AccountDeletionRequest): Observable<unknown> {
+    return this.http.post<unknown>(
+      Api.USERS + '/' + id + '/request-deletion',
+      data
+    );
+  }
+
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(Api.USERS + '/' + id);
   }
 
 }
