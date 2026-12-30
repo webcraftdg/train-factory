@@ -86,4 +86,29 @@ final class AccountDeletionApiTest extends DatabaseTestCase
         $this->client->request('GET', $url);
         self::assertResponseStatusCodeSame(404);
     }
+
+    public function testOrganizationDeletionOptionsAreRejected(): void
+    {
+        $organization = $this->organization();
+        $this->user(User::ROLE_SUPER_ADMIN, null);
+        $admin = $this->user(User::ROLE_ADMIN, $organization);
+        $member = $this->user(User::ROLE_CREATOR, $organization);
+
+        $adminId = $admin->getId();
+        $memberId = $member->getId();
+
+        $this->api('POST', '/api/users/'.$adminId.'/request-deletion', $this->token($admin), [
+            'confirmed' => true,
+            'deleteOrganization' => true,
+            'deleteOrganizationUsers' => true,
+        ]);
+
+        self::assertResponseStatusCodeSame(400);
+        self::assertTrue($this->reload(User::class, $adminId)->isActive());
+        self::assertNotNull($this->reload(User::class, $memberId));
+        self::assertFalse(
+            self::getContainer()->get(NotificationRepository::class)
+                ->hasPendingAccountDeletionRequest($adminId)
+        );
+    }
 }

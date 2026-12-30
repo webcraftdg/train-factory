@@ -1,0 +1,161 @@
+<div class="fixed inset-0 z-50 flex items-center
+            justify-center bg-black/75 p-2 sm:p-4">
+
+  <section
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="account-deletion-title"
+    class="flex max-h-[90dvh] w-full max-w-lg flex-col
+           overflow-hidden rounded-xl bg-white shadow-xl">
+
+    <!-- En-tête -->
+    <header class="flex shrink-0 items-center justify-between border-b p-4">
+
+      <h2 id="account-deletion-title"
+          class="text-lg font-bold text-red-700">
+        Suppression de votre compte
+      </h2>
+
+      <button
+        type="button"
+        (click)="closeDeletionModal()"
+        [disabled]="deletionSaving()"
+        aria-label="Fermer"
+        class="min-h-11 min-w-11 cursor-pointer text-xl">
+        ×
+      </button>
+
+    </header>
+
+    @if (deletionSuccess()) {
+
+      <!-- Confirmation de la demande -->
+      <div class="min-h-0 space-y-4 overflow-y-auto p-6">
+
+        <h3 class="font-semibold text-green-700">
+          Demande enregistrée
+        </h3>
+
+        <p class="text-sm text-slate-600">
+          Votre demande de suppression a bien été enregistrée.
+          Votre compte est désormais désactivé.
+        </p>
+
+        <p class="text-sm text-slate-600">
+          Vous recevrez un email précisant les modalités
+          d'annulation de votre demande.
+        </p>
+
+        <button
+          type="button"
+          (click)="closeDeletionModal()"
+          class="w-full cursor-pointer rounded-lg bg-slate-900
+                 px-4 py-3 text-sm font-medium text-white
+                 hover:bg-slate-800">
+
+          Retour à la connexion
+
+        </button>
+
+      </div>
+
+    } @else {
+
+      <!-- Formulaire de demande -->
+      <form
+        [formGroup]="deletionForm"
+        (ngSubmit)="onSubmit()"
+        class="flex min-h-0 flex-auto flex-col">
+
+        <!-- Corps défilant indépendant du pied du formulaire -->
+        <div class="min-h-0 flex-auto space-y-4 overflow-y-auto p-4">
+
+          <fieldset
+            [disabled]="deletionSaving()"
+            class="min-w-0 space-y-5">
+
+            <!-- Avertissement -->
+            <div class="rounded-lg border border-red-200
+                        bg-red-50 p-4 text-sm text-red-800">
+
+              <p class="font-semibold">
+                Attention, cette action entraîne la désactivation
+                immédiate de votre compte.
+              </p>
+
+              <p class="mt-2">
+                Un email vous sera envoyé avec les informations
+                permettant d'annuler votre demande pendant le délai
+                de réflexion.
+              </p>
+
+            </div>
+            <!-- Confirmation obligatoire -->
+            <label class="flex cursor-pointer items-start gap-3">
+
+              <input
+                type="checkbox"
+                formControlName="confirmed"
+                class="mt-0.5 h-5 w-5 shrink-0"
+              />
+
+              <span class="text-sm font-medium">
+                Je confirme ma demande de suppression de compte.
+              </span>
+
+            </label>
+
+          </fieldset>
+
+          <!-- Erreurs -->
+          @if (deletionError()) {
+
+            <p role="alert"
+               class="rounded-lg border border-red-200
+                      bg-red-50 p-3 text-sm text-red-700 break-words">
+
+              {{ deletionError() }}
+
+            </p>
+
+          }
+
+        </div>
+
+        <!-- Actions du formulaire -->
+        <footer class="flex shrink-0 flex-col-reverse gap-2
+                       border-t bg-white p-4 sm:flex-row sm:justify-end">
+
+          <button
+            type="button"
+            (click)="closeDeletionModal()"
+            [disabled]="deletionSaving()"
+            class="cursor-pointer rounded-lg border
+                   border-slate-300 px-4 py-3 text-sm
+                   hover:bg-slate-100 disabled:opacity-50">
+
+            Annuler
+
+          </button>
+
+          <button
+            type="submit"
+            [disabled]="deletionForm.invalid || deletionSaving()"
+            class="cursor-pointer rounded-lg bg-red-600
+                   px-4 py-3 text-sm font-medium text-white
+                   hover:bg-red-700 disabled:cursor-not-allowed
+                   disabled:opacity-50">
+
+            {{ deletionSaving() ? 'Transmission...' : 'Confirmer la demande' }}
+
+          </button>
+
+        </footer>
+
+      </form>
+
+    }
+
+  </section>
+
+</div>

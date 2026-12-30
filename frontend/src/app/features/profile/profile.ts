@@ -3,9 +3,10 @@ import { UserService } from '../../core/services/user';
 import { User } from '../../core/models/user';
 import { Role } from '../../core/auth/permissions';
 import { RouterLink } from '@angular/router';
+import { AccountDeletion } from './components/account-deletion/account-deletion';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, AccountDeletion],
   selector: 'app-profile',
   styleUrl: './profile.css',
   templateUrl: './profile.html',
@@ -16,6 +17,7 @@ export class Profile {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly success = signal(false);
+  readonly deletionModalOpen = signal(false);
   readonly Role = Role;
 
   ngOnInit(): void {
@@ -36,6 +38,13 @@ export class Profile {
         this.loading.set(false);
       }
     });
+  }
+  openDeletionModal(): void {
+    this.deletionModalOpen.set(true);
+  }
+
+  closeDeletionModal(): void {
+    this.deletionModalOpen.set(false);
   }
 
 }

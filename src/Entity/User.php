@@ -13,7 +13,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Constraints\NotBlank;
-
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_EMAIL', fields: ['email'])]
@@ -214,9 +214,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->plainPassword;
     }
 
-    public function setPlainPassword(string $plainPassword): static
+    public function setPlainPassword(?string $plainPassword): static
     {
-        $this->plainPassword = $plainPassword;
+        $this->plainPassword = $plainPassword === ''
+            ? null
+            : $plainPassword;
+
         return $this;
     }
 
@@ -475,5 +478,36 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             $fullName = 'Aministrateur';
         }
         return $fullName;
+    }
+
+    #[Assert\Callback(groups: ['user:organization'])]
+    public function validateOrganization(
+        ExecutionContextInterface $context
+    ): void {
+        $isSuperAdmin = $this->getRole() === self::ROLE_SUPER_ADMIN;
+
+        if (!$isSuperAdmin && $this->getOrganization() === null) {
+            $context->buildViolation('Une organisation est obligatoire pour ce rôle.')
+                ->atPath('organization')
+                ->addViolation();
+        }
+
+        if ($isSuperAdmin && $this->getOrganization() !== null) {
+            $context->buildViolation('Un super-administrateur ne doit pas être rattaché à une organisation.')
+                ->atPath('organization')
+                ->addViolation();
+        }
+    }
+
+    public function getRoleLabel(): string
+    {
+        return match ($this->getRole()) {
+            self::ROLE_SUPER_ADMIN => 'Super administrateur',
+            self::ROLE_ADMIN => 'Administrateur',
+            self::ROLE_CREATOR => 'Créateur',
+            self::ROLE_COACH => 'Moniteur',
+            self::ROLE_TRAINEE => 'Entraîneur',
+            default => 'Non défini',
+        };
     }
 }

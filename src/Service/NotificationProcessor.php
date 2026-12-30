@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\Notification;
+use App\Entity\User;
 use App\Enum\NotificationActionStatus;
 use App\Enum\NotificationStatus;
 use App\Enum\NotificationType;
@@ -37,6 +38,7 @@ class NotificationProcessor
         private readonly string $baseUrl,
         #[Autowire('%app.account_deletion.reflection_days%')]
         private readonly int $reflectionDays,
+        private readonly AccountDeletionRequestService $accountDeletionRequestService,
     ) {
     }
 
@@ -148,6 +150,12 @@ class NotificationProcessor
 
     private function sendNotification(Notification $notification): void
     {
+        $context = $notification->getPayload() ?? [];
+
+        if ($notification->getType() === NotificationType::ACCOUNT_DELETED) {
+            $context['dateDeleted'] = $notification
+                ->getDateCreate()->format(\DateTimeInterface::ATOM);
+        }
         match ($notification->getType()) {
             NotificationType::ACCOUNT_DELETION_REQUEST =>
                 $this->sendAccountDeletionRequest($notification),
@@ -157,7 +165,7 @@ class NotificationProcessor
                     $this->createEmail(
                         $notification->getEmail(),
                         $notification->getType(),
-                        $notification->getPayload() ?? []
+                        $context
                     )
                 ),
         };
@@ -171,6 +179,20 @@ class NotificationProcessor
         );
 
         if ($payload->getDateRecipientSent() === null) {
+            $user = $this->entityManager->find(
+                User::class,
+                $payload->getUserId()
+            );
+
+            if ($user === null) {
+                throw new \LogicException('Utilisateur introuvable.');
+            }
+
+            $recipient = $this->accountDeletionRequestService->resolveRecipient($user);
+
+            $notification->setEmail($recipient->getEmail());
+
+
             $context = $payload->toArray();
 
             unset($context['cancellationTokenHash']);
@@ -203,6 +225,11 @@ class NotificationProcessor
         NotificationType $type,
         array $context = []
     ): TemplatedEmail {
+        if (array_key_exists('email', $context)) {
+            $context['userEmail'] = $context['email'];
+            unset($context['email']);
+        }
+
         return (new TemplatedEmail())
             ->from(new Address(
                 $this->mailerFrom,
@@ -265,20 +292,12 @@ class NotificationProcessor
     private function getTemplate(NotificationType $type): string
     {
         return 'emails/account/'.match ($type) {
-            NotificationType::ACCOUNT_DELETION_REQUEST
-                => 'deletion_request.html.twig',
-
-            NotificationType::ACCOUNT_DELETION_REQUEST_ACKNOWLEDGED
-                => 'deletion_request_acknowledged.html.twig',
-
-            NotificationType::ACCOUNT_DELETED
-                => 'deleted.html.twig',
-
-            NotificationType::ACCOUNT_DELETION_CANCELLED
-                => 'deletion_cancelled.html.twig',
-
-            NotificationType::ACCOUNT_DELETION_CANCELLATION_ACKNOWLEDGED
-                => 'deletion_cancellation_acknowledged.html.twig',
+            NotificationType::ACCOUNT_DELETION_REQUEST => 'deletion_request.html.twig',
+            NotificationType::ACCOUNT_DELETION_REQUEST_ACKNOWLEDGED => 'deletion_request_acknowledged.html.twig',
+            NotificationType::ACCOUNT_DELETED => 'deleted.html.twig',
+            NotificationType::ACCOUNT_DELETION_CANCELLED => 'deletion_cancelled.html.twig',
+            NotificationType::ACCOUNT_DELETION_CANCELLATION_ACKNOWLEDGED => 'deletion_cancellation_acknowledged.html.twig',
+            NotificationType::ORGANIZATION_EMPTY => 'organization_empty.html.twig',
         };
     }
 }

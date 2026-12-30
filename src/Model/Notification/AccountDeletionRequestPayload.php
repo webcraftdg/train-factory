@@ -22,10 +22,6 @@ class AccountDeletionRequestPayload
     #[Groups(['notification:detail'])]
     private ?string $organizationName = null;
     #[Groups(['notification:detail'])]
-    private bool $deleteOrganization = false;
-    #[Groups(['notification:detail'])]
-    private bool $deleteOrganizationUsers = false;
-    #[Groups(['notification:detail'])]
     private DateTimeImmutable $dateRequest;
 
     private ?DateTimeImmutable $dateRecipientSent = null;
@@ -107,31 +103,6 @@ class AccountDeletionRequestPayload
         return $this;
     }
 
-    public function isDeleteOrganization(): bool
-    {
-        return $this->deleteOrganization;
-    }
-
-    public function setDeleteOrganization(bool $deleteOrganization): static
-    {
-        $this->deleteOrganization = $deleteOrganization;
-
-        return $this;
-    }
-
-    public function isDeleteOrganizationUsers(): bool
-    {
-        return $this->deleteOrganizationUsers;
-    }
-
-    public function setDeleteOrganizationUsers(
-        bool $deleteOrganizationUsers
-    ): static {
-        $this->deleteOrganizationUsers = $deleteOrganizationUsers;
-
-        return $this;
-    }
-
     public function getDateRequest(): DateTimeImmutable
     {
         return $this->dateRequest;
@@ -204,8 +175,6 @@ class AccountDeletionRequestPayload
             'email' => $this->getEmail(),
             'organizationId' => $this->getOrganizationId(),
             'organizationName' => $this->getOrganizationName(),
-            'deleteOrganization' => $this->isDeleteOrganization(),
-            'deleteOrganizationUsers' => $this->isDeleteOrganizationUsers(),
             'dateRequest' => $this->getDateRequest()->format(DateTimeInterface::ATOM),
             'dateEligible' => $this->getDateEligible()->format(DateTimeInterface::ATOM),
             'dateRecipientSent' => $this->getDateRecipientSent()?->format(DateTimeInterface::ATOM),
@@ -223,8 +192,6 @@ class AccountDeletionRequestPayload
             ->setEmail($data['email'])
             ->setOrganizationId($data['organizationId'] ?? null)
             ->setOrganizationName($data['organizationName'] ?? null)
-            ->setDeleteOrganization($data['deleteOrganization'])
-            ->setDeleteOrganizationUsers($data['deleteOrganizationUsers'])
             ->setDateRequest(new DateTimeImmutable($data['dateRequest']))
             ->setDateEligible(new DateTimeImmutable($data['dateEligible']))
             ->setDateRecipientSent(isset($data['dateRecipientSent'])? new DateTimeImmutable($data['dateRecipientSent']): null

@@ -31,28 +31,16 @@ class AccountDeletionRequestService
     ) {
     }
 
-    public function create(
-        User $user,
-        bool $deleteOrganization = false,
-        bool $deleteOrganizationUsers = false
-    ): Notification {
+   public function create(User $user): Notification
+    {
         return $this->entityManager->wrapInTransaction(
-            function () use (
-                $user,
-                $deleteOrganization,
-                $deleteOrganizationUsers
-            ): Notification {
+            function () use ($user): Notification {
                 $this->entityManager->refresh(
                     $user,
                     LockMode::PESSIMISTIC_WRITE
                 );
 
-                $this->validateRequest(
-                    $user,
-                    $deleteOrganization,
-                    $deleteOrganizationUsers
-                );
-
+                $this->validateRequest($user);
                 $this->checkExistingRequest($user);
 
                 if (!$user->isActive()) {
@@ -63,12 +51,7 @@ class AccountDeletionRequestService
                 }
 
                 $recipient = $this->resolveRecipient($user);
-
-                $payload = $this->buildPayload(
-                    $user,
-                    $deleteOrganization,
-                    $deleteOrganizationUsers
-                );
+                $payload = $this->buildPayload($user);
 
                 $notification = $this->notificationService->create(
                     $recipient->getEmail(),
@@ -82,6 +65,7 @@ class AccountDeletionRequestService
 
                 $user->setActive(false);
                 $this->refreshTokenService->revokeAll($user);
+
                 return $notification;
             }
         );
@@ -161,6 +145,14 @@ class AccountDeletionRequestService
                     ->setPayload($payload->toArray());
 
                 $user->setActive(true);
+                $this->notificationService->create(
+                    $payload->getEmail(),
+                    NotificationType::ACCOUNT_DELETION_CANCELLATION_ACKNOWLEDGED,
+                    [
+                        'firstname' => $payload->getFirstname(),
+                        'lastname' => $payload->getLastname(),
+                    ]
+                )->setActionStatus(NotificationActionStatus::COMPLETED);
                 if ($notification->getStatus() !== NotificationStatus::COMPLETED) {
                     $notification->setStatus(NotificationStatus::CANCELLED);
                 }
@@ -168,78 +160,7 @@ class AccountDeletionRequestService
         );
     }
 
-    private function validateRequest(
-        User $user,
-        bool $deleteOrganization,
-        bool $deleteOrganizationUsers
-    ): void {
-        $roles = $user->getRoles();
-
-        if (in_array(User::ROLE_SUPER_ADMIN, $roles, true)) {
-            throw new HttpException(
-                'Le compte super administrateur ne peut pas être supprimé par cette procédure.',
-                Response::HTTP_FORBIDDEN
-            );
-        }
-
-        if (
-            $deleteOrganization
-            && (
-                !in_array(User::ROLE_ADMIN, $roles, true)
-                || $user->getOrganization() === null
-            )
-        ) {
-            throw new HttpException(
-                'Vous ne pouvez pas demander la suppression de cette organisation.',
-                Response::HTTP_FORBIDDEN
-            );
-        }
-
-        if ($deleteOrganizationUsers && !$deleteOrganization) {
-            throw new HttpException(
-                'La suppression des utilisateurs nécessite une demande de suppression de l’organisation.',
-                Response::HTTP_BAD_REQUEST
-            );
-        }
-    }
-
-    private function buildPayload(
-        User $user,
-        bool $deleteOrganization,
-        bool $deleteOrganizationUsers
-    ): AccountDeletionRequestPayload {
-        $now = new DateTimeImmutable();
-        $organization = $user->getOrganization();
-
-        return (new AccountDeletionRequestPayload())
-            ->setUserId($user->getId())
-            ->setFirstname($user->getFirstname())
-            ->setLastname($user->getLastname())
-            ->setEmail($user->getEmail())
-            ->setOrganizationId($organization?->getId())
-            ->setOrganizationName($organization?->getName())
-            ->setDeleteOrganization($deleteOrganization)
-            ->setDeleteOrganizationUsers($deleteOrganizationUsers)
-            ->setDateRequest($now)
-            ->setDateEligible(
-                $now->modify('+'.$this->reflectionDays.' days')
-            );
-    }
-
-
-    private function checkExistingRequest(User $user): void
-    {
-        if ($this->notificationRepository
-            ->hasPendingAccountDeletionRequest($user->getId())
-        ) {
-            throw new HttpException(
-                'Une demande de suppression de compte est déjà en cours.',
-                Response::HTTP_CONFLICT
-            );
-        }
-    }
-
-    private function resolveRecipient(User $user): User
+    public function resolveRecipient(User $user): User
     {
         $recipient = null;
 
@@ -267,5 +188,47 @@ class AccountDeletionRequestService
         }
 
         return $recipient;
+    }
+
+   private function validateRequest(User $user): void
+    {
+        if (in_array(User::ROLE_SUPER_ADMIN, $user->getRoles(), true)) {
+            throw new HttpException(
+                'Le compte super administrateur ne peut pas être supprimé par cette procédure.',
+                Response::HTTP_FORBIDDEN
+            );
+        }
+    }
+
+    private function buildPayload(
+        User $user
+    ): AccountDeletionRequestPayload {
+        $now = new DateTimeImmutable();
+        $organization = $user->getOrganization();
+
+        return (new AccountDeletionRequestPayload())
+            ->setUserId($user->getId())
+            ->setFirstname($user->getFirstname())
+            ->setLastname($user->getLastname())
+            ->setEmail($user->getEmail())
+            ->setOrganizationId($organization?->getId())
+            ->setOrganizationName($organization?->getName())
+            ->setDateRequest($now)
+            ->setDateEligible(
+                $now->modify('+'.$this->reflectionDays.' days')
+            );
+    }
+
+
+    private function checkExistingRequest(User $user): void
+    {
+        if ($this->notificationRepository
+            ->hasPendingAccountDeletionRequest($user->getId())
+        ) {
+            throw new HttpException(
+                'Une demande de suppression de compte est déjà en cours.',
+                Response::HTTP_CONFLICT
+            );
+        }
     }
 }
