@@ -1,6 +1,12 @@
 CHANGELOG
 =========
 
+Release v3.2.0 30/12/2026 <davidg@webcraftdg.fr>
+------------------------------------------------
+
+* Add Angular component request delete user
+* Add sonarQube config
+
 Release v3.1.0 29/12/2026 <davidg@webcraftdg.fr>
 ------------------------------------------------
 
