@@ -84,6 +84,9 @@ class SessionXlsxWriter implements DataWriterInterface
     private function writeSheet(Worksheet $sheet, array $session): void
     {
         $this->configureSheet($sheet);
+        $options = $session['options'] ?? [];
+        $showGreeting = $options['showGreeting'] ?? true;
+        $greetingLabel = $options['greetingLabel'] ?? 'SALUT';
         $line = 1;
         $this->configureLineStyle($sheet, $line, 'A');
         $sheet->setCellValue("A{$line}", 'THEME');
@@ -92,9 +95,10 @@ class SessionXlsxWriter implements DataWriterInterface
         $this->configureLineStyle($sheet, $line, 'F');
         $sheet->setCellValue("F{$line}", (string) 'Durée totale : '.DurationFormatter::format($session['duration']));
         $sheet->getRowDimension($line++)->setRowHeight(self::ROW_HEIGHT);
-        $this->writeLine($sheet, $line, 'SALUT', 'A', 'F');
-        $sheet->getRowDimension($line++)->setRowHeight(self::ROW_HEIGHT);
-
+        if ($showGreeting) {
+            $this->writeLine($sheet, $line, $greetingLabel, 'A', 'F');
+            $sheet->getRowDimension($line++)->setRowHeight(self::ROW_HEIGHT);
+        }
 
         foreach (self::$columnTitles as $col => $title) {
             $sheet->setCellValue("{$col}{$line}", $title);
@@ -109,7 +113,9 @@ class SessionXlsxWriter implements DataWriterInterface
             }
             $this->writeBlock($sheet, $line, $block);
         }
-        $this->writeLine($sheet, $line, 'SALUT', 'A', 'F');
+        if ($showGreeting) {
+            $this->writeLine($sheet, $line, $greetingLabel, 'A', 'F');
+        }
     }
 
     private function writeLine(Worksheet $sheet, int $line, string $text, string $colStart, ?string $colEnd = null)
