@@ -1,6 +1,13 @@
 CHANGELOG
 =========
 
+Release v3.3.0 31/12/2026 <davidg@webcraftdg.fr>
+------------------------------------------------
+
+* Add Crin command
+* Fix import Excel
+* update Angular dafault redirection
+
 Release v3.2.0 30/12/2026 <davidg@webcraftdg.fr>
 ------------------------------------------------
 
