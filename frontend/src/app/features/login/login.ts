@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Auth } from '../../core/auth/auth';
@@ -8,7 +9,7 @@ import { FormControl } from '@angular/forms';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, PasswordInputComponent],
+  imports: [ReactiveFormsModule, PasswordInputComponent, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.css'
 })
