@@ -12,6 +12,7 @@ use DateTime;
 use Psr\Log\NullLogger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Mailer\MailerInterface;
 
 final class AccountDeletionIntegrationTest extends DatabaseTestCase
@@ -46,7 +47,7 @@ final class AccountDeletionIntegrationTest extends DatabaseTestCase
 
         // SMTP simulé, mais dépôt et flush Doctrine réels.
         $mailer = $this->createMock(MailerInterface::class);
-        $rawToken = null;
+        $rawToken = '';
         $mailer->expects(self::exactly(2))->method('send')->willReturnCallback(static function (TemplatedEmail $email) use (&$rawToken): void {
             if (isset($email->getContext()['cancellationUrl'])) {
                 $rawToken = basename($email->getContext()['cancellationUrl']);
@@ -55,7 +56,10 @@ final class AccountDeletionIntegrationTest extends DatabaseTestCase
         $processor = new NotificationProcessor($this->em(), self::getContainer()->get(NotificationRepository::class),
             $mailer, new NullLogger(), 'noreply@example.test', 'TrainFactory', 5, 15, 30, 'https://example.test', 7, $service);
         self::assertTrue($processor->process($n));
-        self::assertNotNull($rawToken);
+        self::assertMatchesRegularExpression(
+            '/\A[a-f0-9]{64}\z/',
+            $rawToken
+        );
         $n = $this->reload(Notification::class, $id);
         self::assertSame(NotificationStatus::COMPLETED, $n->getStatus());
         self::assertSame(hash('sha256', $rawToken), $n->getPayload()['cancellationTokenHash']);
@@ -89,8 +93,14 @@ final class AccountDeletionIntegrationTest extends DatabaseTestCase
             $em->flush();
             throw new \RuntimeException('Erreur simulée');
         });
-        $service = new AccountDeletionRequestService(self::getContainer()->get(NotificationService::class), $em, 7,
-            self::getContainer()->get(NotificationRepository::class), self::getContainer()->get(\App\Repository\UserRepository::class), $refresh);
+        $service = new AccountDeletionRequestService(
+            self::getContainer()->get(NotificationService::class),
+            $em,
+            7,
+            self::getContainer()->get(NotificationRepository::class),
+            self::getContainer()->get(\App\Repository\UserRepository::class),
+            $refresh,
+            self::getContainer()->get(Security::class));
         try {
             $service->create($user);
             self::fail('Exception attendue');

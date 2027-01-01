@@ -14,6 +14,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use App\Exception\HttpException;
+use App\Repository\NotificationRepository;
+use App\Security\Voter\UserVoter;
+use App\Service\AccountDeletionRequestService;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/bo/users', name:'bo_user_')]
@@ -25,10 +29,18 @@ final class UserController extends AbstractController
         title:'Liste des utilisateurs',
         section:'Utilisateurs'
     )]
-    public function index(UserRepository $repository): Response
-    {
+    public function index(
+        UserRepository $repository,
+        NotificationRepository $notificationRepository,
+        #[CurrentUser] User $currentUser
+    ): Response {
         return $this->render('bo/user/index.html.twig', [
-            'users' => $repository->createQueryFindWithConditions()->getQuery()->getResult(),
+            'users' => $repository
+                ->createQueryFindWithConditions()
+                ->getQuery()
+                ->getResult(),
+            'accountDeletionRequests' => $notificationRepository
+                ->findPendingAccountDeletionRequests($currentUser),
         ]);
     }
 
@@ -134,6 +146,60 @@ final class UserController extends AbstractController
             'form' => $form,
             'action' => $this->generateUrl('bo_user_edit', ['id' => $entity->getId()])
         ]);
+    }
+
+    #[Route(
+        '/{id}/request-deletion/{notificationId}/cancel',
+        name: 'cancel_deletion',
+        methods: ['POST']
+    )]
+    #[IsGranted(UserVoter::CANCEL_DELETION, subject: 'entity')]
+    public function cancelDeletion(
+        User $entity,
+        int $notificationId,
+        Request $request,
+        AccountDeletionRequestService $accountDeletionRequestService
+    ): Response {
+        if (!$this->isCsrfTokenValid(
+            'cancel-account-deletion-'.$entity->getId().'-'.$notificationId,
+            $request->request->getString('_token')
+        )) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+
+        if ($request->request->getString('confirmed') !== '1') {
+            $this->addFlash(
+                'error',
+                'Vous devez confirmer que l’utilisateur a demandé l’annulation.'
+            );
+
+            return $this->redirectToRoute(
+                'bo_user_index',
+                [],
+                Response::HTTP_SEE_OTHER
+            );
+        }
+
+        try {
+            $accountDeletionRequestService->cancelByAdministrator(
+                $entity,
+                $notificationId
+            );
+
+            $this->addFlash(
+                'success',
+                'La demande de suppression a été annulée et le compte réactivé.'
+            );
+
+        } catch (HttpException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+        }
+
+        return $this->redirectToRoute(
+            'bo_user_index',
+            [],
+            Response::HTTP_SEE_OTHER
+        );
     }
 
 }

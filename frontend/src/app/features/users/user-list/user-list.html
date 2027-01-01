@@ -269,7 +269,7 @@
             </div>
 
             <!-- Actions -->
-            <div class="flex flex-row items-center justify-end gap-2
+            <div class="flex flex-wrap items-center justify-end gap-2
                         border-t border-slate-100 pt-4
                         lg:col-span-2 lg:border-0 lg:pt-0">
 
@@ -285,6 +285,36 @@
 
                 <img [src]="editUrl" class="h-5 w-5" alt="" />
               </a>
+
+              @if (user.canCancelDeletion === true && user.accountDeletionRequest) {
+
+                <button
+                  type="button"
+                  (click)="openCancellation(user)"
+                  [disabled]="deletingUserId() !== null"
+                  title="Annuler la demande de suppression"
+                  aria-label="Annuler la demande de suppression"
+                  class="inline-flex h-11 w-11 shrink-0 cursor-pointer
+                        items-center justify-center rounded-lg
+                        border border-green-300 text-green-700
+                        transition-colors hover:bg-green-50
+                        disabled:opacity-50">
+
+                  <svg class="h-5 w-5"
+                       viewBox="0 0 24 24"
+                       fill="none"
+                       stroke="currentColor"
+                       stroke-width="1.75"
+                       stroke-linecap="round"
+                       stroke-linejoin="round"
+                       aria-hidden="true">
+                    <path d="M3 11a9 9 0 1 1 2.64 6.36"/>
+                    <path d="M3 4v7h7"/>
+                  </svg>
+
+                </button>
+
+              }
 
               @if (user.canDelete === true) {
 
@@ -319,6 +349,14 @@
 
     }
 
+  }
+
+  @if (userToCancel(); as selectedUser) {
+    <app-cancel-account-deletion
+      [user]="selectedUser"
+      (closed)="closeCancellation()"
+      (completed)="onCancellationCompleted()"
+    />
   }
 
 </div>

@@ -21,11 +21,31 @@
         </a>
     </div>
 
+    {# Messages de confirmation et d'erreur #}
+    {% for type, messages in app.flashes(['success', 'error']) %}
+        {% for message in messages %}
+            <div
+                {% if type == 'success' %}
+                    data-controller="flash"
+                    data-flash-delay-value="3000"
+                {% endif %}
+                role="{{ type == 'error' ? 'alert' : 'status' }}"
+                class="rounded-lg border p-4 text-sm font-medium
+                    {{ type == 'error'
+                        ? 'border-red-200 bg-red-50 text-red-700'
+                        : 'border-green-200 bg-green-50 text-green-700' }}">
+
+                {{ message }}
+
+            </div>
+        {% endfor %}
+    {% endfor %}
+
     {# Liste #}
     <div class="overflow-hidden rounded-xl border
                 border-slate-200 bg-white shadow-sm">
           {% include 'bo/user/_list.html.twig'
-                    with { users: users } %}
+                    with { users: users, accountDeletionRequests: accountDeletionRequests } %}
     </div>
 
 </section>

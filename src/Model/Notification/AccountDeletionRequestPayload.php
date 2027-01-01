@@ -26,6 +26,45 @@ class AccountDeletionRequestPayload
 
     private ?DateTimeImmutable $dateRecipientSent = null;
     private ?DateTimeImmutable $dateAcknowledgementSent = null;
+    private ?DateTimeImmutable $dateCancelled = null;
+    private ?int $cancelledBy = null;
+    private ?string $cancellationSource = null;
+
+    public function getDateCancelled(): ?DateTimeImmutable
+    {
+        return $this->dateCancelled;
+    }
+
+    public function setDateCancelled(?DateTimeImmutable $dateCancelled): static
+    {
+        $this->dateCancelled = $dateCancelled;
+
+        return $this;
+    }
+
+    public function getCancelledBy(): ?int
+    {
+        return $this->cancelledBy;
+    }
+
+    public function setCancelledBy(?int $cancelledBy): static
+    {
+        $this->cancelledBy = $cancelledBy;
+
+        return $this;
+    }
+
+    public function getCancellationSource(): ?string
+    {
+        return $this->cancellationSource;
+    }
+
+    public function setCancellationSource(?string $cancellationSource): static
+    {
+        $this->cancellationSource = $cancellationSource;
+
+        return $this;
+    }
 
     #[Groups(['notification:detail'])]
     private DateTimeImmutable $dateEligible;
@@ -179,6 +218,9 @@ class AccountDeletionRequestPayload
             'dateEligible' => $this->getDateEligible()->format(DateTimeInterface::ATOM),
             'dateRecipientSent' => $this->getDateRecipientSent()?->format(DateTimeInterface::ATOM),
             'dateAcknowledgementSent' => $this->getDateAcknowledgementSent()?->format(DateTimeInterface::ATOM),
+            'dateCancelled' => $this->getDateCancelled()?->format(DateTimeInterface::ATOM),
+            'cancelledBy' => $this->getCancelledBy(),
+            'cancellationSource' => $this->getCancellationSource(),
             'cancellationTokenHash' => $this->getCancellationTokenHash(),
         ];
     }
@@ -196,6 +238,14 @@ class AccountDeletionRequestPayload
             ->setDateEligible(new DateTimeImmutable($data['dateEligible']))
             ->setDateRecipientSent(isset($data['dateRecipientSent'])? new DateTimeImmutable($data['dateRecipientSent']): null
             )->setDateAcknowledgementSent(isset($data['dateAcknowledgementSent']) ? new DateTimeImmutable($data['dateAcknowledgementSent']) : null
-            )->setCancellationTokenHash($data['cancellationTokenHash'] ?? null);
+            )->setCancellationTokenHash($data['cancellationTokenHash'] ?? null)
+            ->setCancellationTokenHash($data['cancellationTokenHash'] ?? null)
+            ->setDateCancelled(
+                isset($data['dateCancelled'])
+                    ? new DateTimeImmutable($data['dateCancelled'])
+                    : null
+            )
+            ->setCancelledBy($data['cancelledBy'] ?? null)
+            ->setCancellationSource($data['cancellationSource'] ?? null);
     }
 }
