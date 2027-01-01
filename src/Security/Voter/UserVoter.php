@@ -15,6 +15,8 @@ final class UserVoter extends Voter
     public const VIEW = 'USER_VIEW';
     public const DELETE = 'USER_DELETE';
     public const REQUEST_DELETION = 'USER_REQUEST_DELETION';
+    public const CANCEL_DELETION = 'USER_CANCEL_DELETION';
+
 
 
     public function __construct(
@@ -27,7 +29,7 @@ final class UserVoter extends Voter
     {
         // replace with your own logic
         // https://symfony.com/doc/current/security/voters.html
-        return in_array($attribute, [self::EDIT, self::VIEW, self::DELETE, self::REQUEST_DELETION], true) === true
+        return in_array($attribute, [self::EDIT, self::VIEW, self::DELETE, self::REQUEST_DELETION, self::CANCEL_DELETION], true) === true
             && $subject instanceof \App\Entity\User;
     }
 
@@ -53,8 +55,9 @@ final class UserVoter extends Voter
     {
         $success = false;
         $organization = $user->getOrganization();
-        if (
-            $attribute === self::DELETE && ( $user->getId() === $subject->getId() || in_array(User::ROLE_SUPER_ADMIN, $subject->getRoles(), true))
+        if (in_array($attribute, [self::DELETE, self::CANCEL_DELETION], true) && (
+                $user->getId() === $subject->getId() || in_array(User::ROLE_SUPER_ADMIN, $subject->getRoles(), true)
+            )
         ) {
             $success = false;
         } elseif ($attribute === self::REQUEST_DELETION) {

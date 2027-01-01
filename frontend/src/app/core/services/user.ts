@@ -42,6 +42,16 @@ export class UserService {
       data
     );
   }
+  cancelDeletion(
+    userId: number,
+    notificationId: number,
+    data: AccountDeletionRequest
+  ): Observable<void> {
+    return this.http.post<void>(
+      `${Api.USERS}/${userId}/request-deletion/${notificationId}/cancel`,
+      data
+    );
+  }
 
   delete(id: number): Observable<void> {
     return this.http.delete<void>(Api.USERS + '/' + id);

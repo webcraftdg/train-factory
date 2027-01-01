@@ -1,0 +1,104 @@
+<div data-controller="confirmation-dialog" class="inline-flex">
+
+    <button type="button"
+            data-action="confirmation-dialog#open"
+            title="Annuler la demande de suppression"
+            aria-label="Annuler la demande de suppression de {{ user.email }}"
+            class="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center
+                   justify-center rounded-lg border border-green-300
+                   text-green-700 transition-colors hover:bg-green-50">
+
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="1.75"
+             stroke-linecap="round" stroke-linejoin="round"
+             aria-hidden="true">
+            <path d="M3 11a9 9 0 1 1 2.64 6.36"/>
+            <path d="M3 4v7h7"/>
+        </svg>
+    </button>
+
+    <dialog data-confirmation-dialog-target="dialog"
+            aria-labelledby="cancel-account-deletion-title-{{ user.id }}"
+            class="fixed inset-0 m-auto max-h-[90dvh]
+                   w-[calc(100%_-_1rem)] max-w-lg overflow-hidden rounded-xl
+                   bg-white p-0 text-left shadow-xl backdrop:bg-black/75">
+
+        <form method="post"
+              action="{{ path('bo_user_cancel_deletion', {
+                  id: user.id,
+                  notificationId: deletionRequest.notificationId
+              }) }}"
+              data-turbo="false"
+              data-action="submit->confirmation-dialog#submit"
+              class="flex max-h-[90dvh] flex-col">
+
+            <header class="flex shrink-0 items-center justify-between border-b p-4">
+                <h2 id="cancel-account-deletion-title-{{ user.id }}"
+                    class="text-lg font-bold text-slate-900">
+                    Annuler la demande de suppression
+                </h2>
+
+                <button type="button"
+                        data-action="confirmation-dialog#close"
+                        aria-label="Fermer"
+                        class="min-h-11 min-w-11 cursor-pointer text-xl">
+                    ×
+                </button>
+            </header>
+
+            <div class="min-h-0 flex-auto space-y-4 overflow-y-auto p-4">
+                <p class="text-sm text-slate-700">
+                    Vous allez annuler la demande de suppression du compte de
+                    <strong>{{ user.firstname }} {{ user.lastname }}</strong>
+                    ({{ user.email }}).
+                </p>
+
+                <div class="rounded-lg border border-amber-200 bg-amber-50
+                            p-4 text-sm text-amber-900">
+                    Le compte sera réactivé et le lien d'annulation initial sera
+                    invalidé. Une notification de confirmation sera enregistrée
+                    pour l'utilisateur.
+                </div>
+
+                <input type="hidden" name="_token"
+                       value="{{ csrf_token('cancel-account-deletion-' ~ user.id ~ '-' ~ deletionRequest.notificationId) }}">
+
+                <label class="flex cursor-pointer items-start gap-3">
+                    <input type="checkbox"
+                           name="confirmed"
+                           value="1"
+                           required
+                           data-confirmation-dialog-target="confirmation"
+                           data-action="change->confirmation-dialog#sync"
+                           class="mt-0.5 h-5 w-5 shrink-0">
+
+                    <span class="text-sm font-medium text-slate-900">
+                        Je confirme que l'utilisateur m'a explicitement demandé
+                        d'annuler sa demande de suppression.
+                    </span>
+                </label>
+            </div>
+
+            <footer class="flex shrink-0 flex-col-reverse gap-2 border-t
+                           bg-white p-4 sm:flex-row sm:justify-end">
+                <button type="button"
+                        data-action="confirmation-dialog#close"
+                        class="min-h-11 cursor-pointer rounded-lg border
+                               border-slate-300 px-4 py-3 text-sm
+                               font-medium hover:bg-slate-100">
+                    Fermer
+                </button>
+
+                <button type="submit"
+                        data-confirmation-dialog-target="submit"
+                        disabled
+                        class="min-h-11 cursor-pointer rounded-lg bg-slate-900
+                               px-4 py-3 text-sm font-medium text-white
+                               hover:bg-slate-800 disabled:cursor-not-allowed
+                               disabled:opacity-50">
+                    Confirmer l'annulation
+                </button>
+            </footer>
+        </form>
+    </dialog>
+</div>

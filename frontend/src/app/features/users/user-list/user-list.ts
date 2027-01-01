@@ -6,8 +6,11 @@ import { RouterLink } from '@angular/router';
 import { Role } from '../../../core/auth/permissions';
 import { environment } from '../../../../environments/environment';
 import { HttpErrorResponse } from '@angular/common/http';
+import { EMPTY, catchError } from 'rxjs';
+import { NotificationService } from '../../../core/services/notification';
+import { CancelAccountDeletion } from './cancel-account-deletion/cancel-account-deletion';
 @Component({
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, CancelAccountDeletion],
   selector: 'app-user-list',
   styleUrl: './user-list.css',
   templateUrl: './user-list.html',
@@ -15,11 +18,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 export class UserList implements OnInit
 {
 private readonly userService = inject(UserService);
+private readonly notificationService = inject(NotificationService);
 readonly users = signal<User[]>([]);
 readonly loading = signal(false);
 readonly error = signal<string | null>(null);
 readonly deletingUserId = signal<number | null>(null);
 readonly deletionError = signal<string | null>(null);
+readonly userToCancel = signal<User | null>(null);
 
 readonly trashUrl = environment.assetsBaseUrl + 'images/trash.svg';
 readonly editUrl = environment.assetsBaseUrl + 'images/edit.svg';
@@ -60,7 +65,7 @@ readonly Role = Role;
       this.userService.delete(user.id).subscribe({
         next: () => {
           this.deletingUserId.set(null);
-          this.loadUser();
+          this.refreshAfterMutation();
         },
         error: (err: HttpErrorResponse) => {
           this.deletionError.set(
@@ -74,5 +79,35 @@ readonly Role = Role;
         }
       });
     }
+  }
+
+  openCancellation(user: User): void {
+    if (
+      user.canCancelDeletion === true
+      && user.accountDeletionRequest
+      && this.deletingUserId() === null
+      && this.userToCancel() === null
+    ) {
+      this.userToCancel.set(user);
+    }
+  }
+
+  closeCancellation(): void {
+    this.userToCancel.set(null);
+  }
+
+  onCancellationCompleted(): void {
+    this.closeCancellation();
+    this.refreshAfterMutation();
+  }
+
+  private refreshAfterMutation(): void {
+    this.loadUser();
+
+    // En cas d'erreur réseau, conserver le dernier compteur connu.
+    this.notificationService
+      .refreshPendingAccountDeletionCount()
+      .pipe(catchError(() => EMPTY))
+      .subscribe();
   }
 }

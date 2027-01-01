@@ -14,6 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\MockObject\Stub;
+use Symfony\Bundle\SecurityBundle\Security;
 
 final class AccountDeletionRequestServiceTest extends TestCase
 {
@@ -36,7 +37,8 @@ final class AccountDeletionRequestServiceTest extends TestCase
             7,
             $notifications ?? $this->createStub(NotificationRepository::class),
             $users ?? $this->createStub(UserRepository::class),
-            $refresh ?? $this->createStub(RefreshTokenService::class)
+            $refresh ?? $this->createStub(RefreshTokenService::class),
+            $this->createStub(Security::class)
         );
     }
 

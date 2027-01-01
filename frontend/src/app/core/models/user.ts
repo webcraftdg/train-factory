@@ -10,6 +10,7 @@ export interface User {
     active: boolean;
     organization: Organization | null;
     canDelete?: boolean;
+    canCancelDeletion?: boolean;
     accountDeletionRequest?: {
       notificationId: number;
       dateEligible: string;

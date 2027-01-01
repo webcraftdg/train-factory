@@ -51,6 +51,8 @@ final class UserNormalizer implements NormalizerInterface
             $normalizeData['canDelete'] = $this->authorizationChecker
                 ->isGranted(UserVoter::DELETE, $data);
             $normalizeData['accountDeletionRequest'] = $context['accountDeletionRequests'][$data->getId()] ?? null;
+            $normalizeData['canCancelDeletion'] = $normalizeData['accountDeletionRequest'] !== null
+                && $this->authorizationChecker->isGranted(UserVoter::CANCEL_DELETION, $data);
         }
 
         return $normalizeData;
