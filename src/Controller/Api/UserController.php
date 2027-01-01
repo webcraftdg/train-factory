@@ -328,4 +328,67 @@ final class UserController extends AbstractController
         }
         return $response;
     }
+
+    #[Route(
+        '/{id}/request-deletion/{notificationId}/cancel',
+        name: 'cancel-deletion',
+        methods: ['POST']
+    )]
+    #[IsGranted(UserVoter::CANCEL_DELETION, subject: 'user')]
+    #[OA\Post(
+        path: '/api/users/{id}/request-deletion/{notificationId}/cancel',
+        summary: 'Annuler une demande de suppression de compte',
+        tags: ['Utilisateurs'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['confirmed'],
+                properties: [
+                    new OA\Property(
+                        property: 'confirmed',
+                        type: 'boolean',
+                        example: true
+                    )
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 204, description: 'Demande annulée'),
+            new OA\Response(response: 400, description: 'Confirmation obligatoire'),
+            new OA\Response(response: 403, description: 'Accès interdit'),
+            new OA\Response(response: 404, description: 'Utilisateur introuvable'),
+            new OA\Response(response: 409, description: 'Demande qui n’est plus en cours')
+        ]
+    )]
+    public function cancelDeletion(
+        User $user,
+        int $notificationId,
+        Request $request
+    ): JsonResponse {
+        $data = json_decode($request->getContent(), true);
+
+        if (!is_array($data) || ($data['confirmed'] ?? null) !== true) {
+            return $this->json(
+                ['message' => 'Vous devez confirmer que l’utilisateur a demandé l’annulation.'],
+                JsonResponse::HTTP_BAD_REQUEST
+            );
+        }
+
+        try {
+            $this->accountDeletionRequestService->cancelByAdministrator(
+                $user,
+                $notificationId
+            );
+
+            $response = $this->json(null, JsonResponse::HTTP_NO_CONTENT);
+
+        } catch (HttpException $exception) {
+            $response = $this->json(
+                ['message' => $exception->getMessage()],
+                $exception->getCode()
+            );
+        }
+
+        return $response;
+    }
 }

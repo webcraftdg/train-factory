@@ -1,6 +1,12 @@
 CHANGELOG
 =========
 
+Release v3.4.0 01/01/2027 <davidg@webcraftdg.fr>
+------------------------------------------------
+
+* Fix Profil in header to destkop and mobil
+* Add cancel deletion for admin and super-admin
+
 Release v3.3.0 31/12/2026 <davidg@webcraftdg.fr>
 ------------------------------------------------
 

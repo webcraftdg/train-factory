@@ -1,23 +1,23 @@
 <table class="w-full table-fixed text-left text-sm">
 
-    <thead class="hidden bg-slate-50 text-slate-600 md:table-header-group">
+    <thead class="hidden bg-slate-50 text-slate-600 lg:table-header-group">
         <tr>
-            <th scope="col" class="w-[28%] px-5 py-4 font-semibold">
+            <th scope="col" class="w-[25%] px-4 py-4 font-semibold">
                 Email
             </th>
-            <th scope="col" class="px-5 py-4 font-semibold">
+            <th scope="col" class="px-4 py-4 font-semibold">
                 Nom
             </th>
-            <th scope="col" class="px-5 py-4 font-semibold">
+            <th scope="col" class="px-4 py-4 font-semibold">
                 Prénom
             </th>
-            <th scope="col" class="w-[19%] px-5 py-4 font-semibold">
+            <th scope="col" class="w-[17%] px-4 py-4 font-semibold">
                 Rôle
             </th>
-            <th scope="col" class="w-[13%] px-5 py-4 font-semibold">
+            <th scope="col" class="w-[22%] px-4 py-4 font-semibold">
                 Statut
             </th>
-            <th scope="col" class="w-24 px-5 py-4 text-right font-semibold">
+            <th scope="col" class="w-32 px-4 py-4 text-right font-semibold">
                 Actions
             </th>
         </tr>
@@ -28,13 +28,16 @@
         {% for user in users %}
 
             {% include 'bo/user/_item_list.html.twig'
-                    with { user: user } %}
+                    with {
+                        user: user,
+                        deletionRequest: accountDeletionRequests[user.id] ?? null
+                    } %}
 
         {% else %}
 
             <tr>
                 <td colspan="6"
-                    class="px-5 py-10 text-center text-slate-500">
+                    class="px-4 py-10 text-center text-slate-500">
                     Aucun utilisateur disponible.
                 </td>
             </tr>

@@ -1,12 +1,13 @@
-
 <header class="w-full bg-slate-900 text-white">
-  <div class="flex h-16 w-full items-center justify-between px-4 sm:px-8 lg:px-12">
-
-    <!-- Logo -->
-    <div class="flex items-center gap-3">
-      <a
+  <div
+    class="flex min-h-16 w-full flex-wrap items-center justify-between
+           gap-x-4 px-4 py-2 sm:px-8 lg:flex-nowrap lg:px-12 lg:py-0"
+  >
+    <!-- Logo et rôle -->
+    <a
       routerLink="/tableau-de-bord"
-      class="flex items-center gap-3 cursor-pointer"
+      (click)="mobileMenuOpen.set(false)"
+      class="flex shrink-0 cursor-pointer items-center gap-3"
       aria-label="TrainFactory - Tableau de bord"
     >
       <img
@@ -16,141 +17,211 @@
       />
 
       <div class="flex flex-col leading-tight">
-          <span class="text-lg font-bold text-white sm:text-xl">
-              TrainFactory
-          </span>
+        <span class="text-lg font-bold text-white sm:text-xl">
+          TrainFactory
+        </span>
 
-          @if (auth.authenticated() && roleLabel()) {
-              <span class="text-xs font-medium text-slate-400">
-                  {{ roleLabel() }}
-              </span>
-          }
+        @if (auth.authenticated() && roleLabel()) {
+          <span class="text-xs font-medium text-slate-400">
+            {{ roleLabel() }}
+          </span>
+        }
       </div>
     </a>
-    </div>
 
-    <!-- Utilisateur connecté -->
     @if (auth.authenticated()) {
-      <div class="hidden items-center gap-5 md:flex">
+      <!-- Bouton du menu mobile -->
+      <button
+        type="button"
+        (click)="mobileMenuOpen.set(!mobileMenuOpen())"
+        [attr.aria-expanded]="mobileMenuOpen()"
+        aria-controls="main-navigation"
+        aria-label="Menu de navigation"
+        class="inline-flex h-11 w-11 shrink-0 cursor-pointer
+               items-center justify-center rounded-lg border border-slate-600
+               transition-colors hover:bg-slate-700 lg:hidden"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          @if (mobileMenuOpen()) {
+            <path d="M6 6l12 12M18 6L6 18"/>
+          } @else {
+            <path d="M4 6h16M4 12h16M4 18h16"/>
+          }
+        </svg>
+      </button>
+
+      <!-- Navigation commune desktop et mobile -->
+      <nav
+        id="main-navigation"
+        aria-label="Navigation principale"
+        [class.hidden]="!mobileMenuOpen()"
+        [class.flex]="mobileMenuOpen()"
+        class="mt-2 w-full min-w-0 flex-col gap-1 border-t border-slate-700
+               pt-3 pb-2 lg:mt-0 lg:flex lg:w-auto lg:flex-row lg:items-center
+               lg:gap-3 lg:border-0 lg:py-0"
+      >
         <a
           routerLink="/seances"
           routerLinkActive="bg-blue-600 text-white shadow-sm"
-          class="inline-flex items-center gap-2 rounded-lg
-                px-4 py-2.5 text-sm font-semibold
-                text-slate-300
-                transition-colors duration-200
-                hover:bg-slate-700 hover:text-white cursor-pointer"
+          (click)="mobileMenuOpen.set(false)"
+          class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg
+                 px-4 py-2.5 text-sm font-semibold text-slate-300
+                 transition-colors hover:bg-slate-700 hover:text-white
+                 lg:whitespace-nowrap"
         >
-          Séances
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="h-5 w-5 shrink-0 lg:hidden"
+            aria-hidden="true"
+          >
+            <rect x="5" y="5" width="14" height="16" rx="2"/>
+            <rect x="9" y="3" width="6" height="4" rx="1"/>
+            <path d="M9 12h6M9 16h6"/>
+          </svg>
+          <span>Séances</span>
         </a>
-        <a routerLink="/calendrier"
+
+        <a
+          routerLink="/calendrier"
           routerLinkActive="bg-blue-600 text-white shadow-sm"
-          class="inline-flex items-center gap-2 rounded-lg
-                px-4 py-2.5 text-sm font-semibold
-                text-slate-300
-                transition-colors duration-200
-                hover:bg-slate-700 hover:text-white cursor-pointer">
-            Calendrier
+          (click)="mobileMenuOpen.set(false)"
+          class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg
+                 px-4 py-2.5 text-sm font-semibold text-slate-300
+                 transition-colors hover:bg-slate-700 hover:text-white
+                 lg:whitespace-nowrap"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="h-5 w-5 shrink-0 lg:hidden"
+            aria-hidden="true"
+          >
+            <rect x="3" y="5" width="18" height="16" rx="2"/>
+            <path d="M7 3v4M17 3v4M3 10h18"/>
+            <path d="M8 14h2M14 14h2M8 17h2"/>
+          </svg>
+          <span>Calendrier</span>
         </a>
-       @if (canManageUsers()) {
+
+        @if (canManageUsers()) {
           <a
             routerLink="/utilisateurs"
             routerLinkActive="bg-slate-700 text-white"
-            class="inline-flex cursor-pointer items-center gap-2
-                  rounded-lg px-4 py-2 text-sm font-medium
-                  text-slate-300 transition-colors
-                  hover:bg-slate-700 hover:text-white">
-
-            Utilisateurs
+            (click)="mobileMenuOpen.set(false)"
+            class="flex min-h-11 cursor-pointer items-center
+                   gap-3 rounded-lg lg:gap-2 px-4 py-2.5 text-sm font-medium
+                   text-slate-300 transition-colors
+                   hover:bg-slate-700 hover:text-white lg:whitespace-nowrap"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="h-5 w-5 shrink-0 lg:hidden"
+              aria-hidden="true"
+            >
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span>Utilisateurs</span>
 
             @if (pendingAccountDeletionCount() > 0) {
-              <span class="inline-flex h-5 min-w-5 items-center
-                          justify-center rounded-full bg-red-600
-                          px-1 text-xs font-semibold text-white"
-                    title="Demandes de suppression en attente">
-
+              <span
+                class="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center
+                       justify-center rounded-full bg-red-600 px-1 lg:ml-0
+                       text-xs font-semibold text-white"
+                title="Demandes de suppression en attente"
+                [attr.aria-label]="pendingAccountDeletionCount() + ' demandes de suppression en attente'"
+              >
                 {{ pendingAccountDeletionCount() }}
-
               </span>
             }
-
           </a>
         }
-        <!-- Avatar -->
-        <div
-          class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-700"
-          title="Mon compte"
-        >
-        <a routerLink="/mon-profil"
-          routerLinkActive="ring-2 ring-slate-400"
-          class="cursor-pointer flex h-11 w-11 items-center justify-center
-                  rounded-full bg-slate-700 text-white
-                  transition-colors hover:bg-slate-600"
+
+        <!-- Profil accessible à tous les utilisateurs connectés -->
+        <a
+          routerLink="/mon-profil"
+          routerLinkActive="bg-slate-700 text-white lg:ring-2 lg:ring-slate-400"
+          (click)="mobileMenuOpen.set(false)"
           title="Mon profil"
-          aria-label="Mon profil">
-           <svg xmlns="http://www.w3.org/2000/svg"
-               width="22" height="22"
-               viewBox="0 0 24 24"
-               fill="none"
-               stroke="currentColor"
-               stroke-width="1.8"
-               stroke-linecap="round"
-               stroke-linejoin="round"
-               aria-hidden="true">
+          aria-label="Mon profil"
+          class="flex min-h-11 shrink-0 cursor-pointer items-center gap-3
+                 rounded-lg px-4 py-2.5 text-sm font-medium text-slate-200
+                 transition-colors hover:bg-slate-700 hover:text-white
+                 lg:h-11 lg:w-11 lg:justify-center lg:rounded-full
+                 lg:bg-slate-700 lg:p-0 lg:text-white lg:hover:bg-slate-600"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-5 w-5 shrink-0 lg:h-[22px] lg:w-[22px]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
             <circle cx="12" cy="8" r="4"/>
             <path d="M4 21a8 8 0 0 1 16 0"/>
           </svg>
-        </a>
-        </div>
 
-        <!-- Déconnexion -->
+          <span class="lg:hidden">Mon profil</span>
+        </a>
+
         <button
           type="button"
           (click)="logout()"
-          class="cursor-pointer rounded-lg border border-slate-600 px-4 py-2 text-sm font-medium text-slate-200 transition hover:border-red-400 hover:bg-red-500/10 hover:text-red-300"
+          class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg
+                 border-0 px-4 py-2 text-left text-sm
+                 font-medium text-slate-200 transition-colors
+                 hover:border-red-400 hover:bg-red-500/10 hover:text-red-300
+                 lg:justify-center lg:whitespace-nowrap lg:border lg:border-slate-600"
         >
-          <span class="hidden sm:inline">Déconnexion</span>
-          <span class="sm:hidden">Quitter</span>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="h-5 w-5 shrink-0 lg:hidden"
+            aria-hidden="true"
+          >
+            <path d="M10 17l5-5-5-5M15 12H3"/>
+            <path d="M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/>
+          </svg>
+          <span>Déconnexion</span>
         </button>
-
-      </div>
-      <button type="button" class="cursor-pointer rounded-lg border border-slate-600 p-2 md:hidden"
-        aria-label="Menu de navigation" [attr.aria-expanded]="mobileMenuOpen()"
-        (click)="mobileMenuOpen.update(value => !value)">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-      </button>
+      </nav>
     }
   </div>
-  @if (auth.authenticated() && mobileMenuOpen()) {
-    <nav class="grid gap-1 border-t border-slate-700 p-3 md:hidden" aria-label="Navigation mobile">
-      <a routerLink="/tableau-de-bord" (click)="mobileMenuOpen.set(false)" class="cursor-pointer rounded-lg px-3 py-3 hover:bg-slate-700">Tableau de bord</a>
-      <a routerLink="/seances" routerLinkActive="bg-blue-600" (click)="mobileMenuOpen.set(false)" class="cursor-pointer rounded-lg px-3 py-3 hover:bg-slate-700">Séances</a>
-      <a routerLink="/calendrier" routerLinkActive="bg-blue-600" class="fcursor-pointer rounded-lg px-3 py-3 hover:bg-slate-700">Calendrier</a>
-     @if (canManageUsers()) {
-        <a
-          routerLink="/utilisateurs"
-          routerLinkActive="bg-slate-700 text-white"
-          (click)="mobileMenuOpen.set(false)"
-          class="flex min-h-12 cursor-pointer items-center
-                justify-between rounded-lg px-4 py-3
-                text-sm font-medium text-slate-300
-                hover:bg-slate-700 hover:text-white">
-
-          Utilisateurs
-
-          @if (pendingAccountDeletionCount() > 0) {
-            <span class="inline-flex h-5 min-w-5 items-center
-                        justify-center rounded-full bg-red-600
-                        px-1 text-xs font-semibold text-white">
-
-              {{ pendingAccountDeletionCount() }}
-
-            </span>
-          }
-
-        </a>
-      }
-      <button type="button" (click)="logout()" class="cursor-pointer rounded-lg px-3 py-3 text-left text-slate-200 hover:bg-slate-700">Déconnexion</button>
-    </nav>
-  }
 </header>

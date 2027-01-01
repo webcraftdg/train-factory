@@ -16,7 +16,8 @@ use App\Repository\NotificationRepository;
 use App\Model\Notification\AccountDeletionRequestPayload;
 use Doctrine\DBAL\LockMode;
 use DateTimeImmutable;
-use DateTimeInterface;
+use App\Security\Voter\UserVoter;
+use Symfony\Bundle\SecurityBundle\Security;
 
 class AccountDeletionRequestService
 {
@@ -28,6 +29,7 @@ class AccountDeletionRequestService
         private readonly NotificationRepository $notificationRepository,
         private readonly UserRepository $userRepository,
         private readonly RefreshTokenService $refreshTokenService,
+        private readonly Security $security,
     ) {
     }
 
@@ -139,23 +141,93 @@ class AccountDeletionRequestService
                 );
 
                 $payload->setCancellationTokenHash(null);
+                $this->cancelRequest(
+                    $notification,
+                    $payload,
+                    $user,
+                    'token'
+                );
+            }
+        );
+    }
 
-                $notification
-                    ->setActionStatus(NotificationActionStatus::CANCELLED)
-                    ->setPayload($payload->toArray());
+    public function cancelByAdministrator(
+        User $user,
+        int $notificationId
+    ): void {
+        $administrator = $this->security->getUser();
 
-                $user->setActive(true);
-                $this->notificationService->create(
-                    $payload->getEmail(),
-                    NotificationType::ACCOUNT_DELETION_CANCELLATION_ACKNOWLEDGED,
-                    [
-                        'firstname' => $payload->getFirstname(),
-                        'lastname' => $payload->getLastname(),
-                    ]
-                )->setActionStatus(NotificationActionStatus::COMPLETED);
-                if ($notification->getStatus() !== NotificationStatus::COMPLETED) {
-                    $notification->setStatus(NotificationStatus::CANCELLED);
+        if (
+            !$administrator instanceof User
+            || $administrator->getId() === null
+            || $user->getId() === null
+            || !$this->security->isGranted(UserVoter::CANCEL_DELETION, $user)
+        ) {
+            throw new HttpException(
+                'Vous ne pouvez pas annuler cette demande.',
+                Response::HTTP_FORBIDDEN
+            );
+        }
+
+        $this->entityManager->wrapInTransaction(
+            function () use ($user, $notificationId, $administrator): void {
+                $notification = $this->notificationRepository
+                    ->findPendingAccountDeletionRequest($user->getId());
+
+                if (
+                    $notification === null
+                    || $notification->getId() !== $notificationId
+                ) {
+                    throw new HttpException(
+                        'Cette demande n’est plus en cours.',
+                        Response::HTTP_CONFLICT
+                    );
                 }
+
+                $this->entityManager->refresh(
+                    $notification,
+                    LockMode::PESSIMISTIC_WRITE
+                );
+
+                $payload = AccountDeletionRequestPayload::fromArray(
+                    $notification->getPayload()
+                );
+
+                $this->entityManager->refresh(
+                    $user,
+                    LockMode::PESSIMISTIC_WRITE
+                );
+
+                if (
+                    !$this->security->isGranted(UserVoter::CANCEL_DELETION, $user)
+                    || (
+                        !$this->security->isGranted(User::ROLE_SUPER_ADMIN)
+                        && $payload->getOrganizationId() !== $user->getOrganization()?->getId()
+                    )
+                ) {
+                    throw new HttpException(
+                        'Vous ne pouvez pas annuler cette demande.',
+                        Response::HTTP_FORBIDDEN
+                    );
+                }
+
+                if (
+                    $notification->getType() !== NotificationType::ACCOUNT_DELETION_REQUEST
+                    || $payload->getUserId() !== $user->getId()
+                ) {
+                    throw new HttpException(
+                        'Cette demande ne correspond pas à cet utilisateur.',
+                        Response::HTTP_CONFLICT
+                    );
+                }
+
+                $this->cancelRequest(
+                    $notification,
+                    $payload,
+                    $user,
+                    'admin',
+                    $administrator->getId()
+                );
             }
         );
     }
@@ -188,6 +260,46 @@ class AccountDeletionRequestService
         }
 
         return $recipient;
+    }
+
+    private function cancelRequest(
+        Notification $notification,
+        AccountDeletionRequestPayload $payload,
+        User $user,
+        string $source,
+        ?int $cancelledBy = null
+    ): void {
+        if ($notification->getActionStatus() !== NotificationActionStatus::PENDING) {
+            throw new HttpException(
+                'Cette demande ne peut plus être annulée.',
+                Response::HTTP_CONFLICT
+            );
+        }
+
+        $payload
+            ->setCancellationTokenHash(null)
+            ->setDateCancelled(new DateTimeImmutable())
+            ->setCancelledBy($cancelledBy)
+            ->setCancellationSource($source);
+
+        $notification
+            ->setActionStatus(NotificationActionStatus::CANCELLED)
+            ->setPayload($payload->toArray());
+
+        $user->setActive(true);
+
+        $this->notificationService->create(
+            $payload->getEmail(),
+            NotificationType::ACCOUNT_DELETION_CANCELLATION_ACKNOWLEDGED,
+            [
+                'firstname' => $payload->getFirstname(),
+                'lastname' => $payload->getLastname(),
+            ]
+        )->setActionStatus(NotificationActionStatus::COMPLETED);
+
+        if ($notification->getStatus() !== NotificationStatus::COMPLETED) {
+            $notification->setStatus(NotificationStatus::CANCELLED);
+        }
     }
 
    private function validateRequest(User $user): void
